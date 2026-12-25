@@ -33,3 +33,7 @@ Use request IDs, operation names, durations and stable error codes in logs. Keep
 ## Scaling decision
 
 A single release couples module deployments and shares process capacity. Revisit isolation when measurements show parsing or optimization interferes with interactive requests. No independent services or orchestration framework are required for the first slice.
+
+## MVP refinements
+
+After validated imports, compute suggestions in-process. Matching resolves SKUs and exact conversions before pricing. Simulation runs the same planner on frozen inputs with overrides and cannot invoke execution. Distinguish business exceptions requiring correction from retryable infrastructure failures. Separate redacted operational traces from durable audit history.

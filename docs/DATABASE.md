@@ -27,3 +27,7 @@ A validated version starts in `pending_review`. It may become `rejected` or `app
 4. Roll back on any failure. A lost response can be retried with the same key. A competing key cannot bypass state and uniqueness constraints.
 
 **Open** — Define reservation and inbound order accounting before allowing concurrent plans for the same stock. Per-version uniqueness alone cannot prevent overbuying across plans. Agree retention, deletion, migration recovery and idempotency lifetime before production.
+
+## Additional proposed records
+
+Match reviews link source line, candidate SKU, rational conversion and actor. Cost components retain charge basis and rounding adjustments. Scenarios reference baseline version and overrides without approval state. Deduplicate suggestions by business, stock revision and SKU. Exceptions retain entity revision, blocking code, resolution actor and time. AI attempts retain operation, request ID, configuration reference, latency, attempt number, outcome and optional token counts. Exclude raw prompts.

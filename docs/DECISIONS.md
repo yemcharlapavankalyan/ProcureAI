@@ -18,3 +18,10 @@
 | D12 | Open | Hackathon eligibility, deadlines and submission terms | Check official material before committing to a submission |
 
 Keep [technology evaluation](TECH_STACK.md) and [roadmap](ROADMAP.md) aligned with accepted changes.
+
+## Phase 1.1 review
+
+- D13 · Required. R1–R15 define MVP scope. Scenarios and suggestions confer no purchase authority.
+- D14 · Open. Agree alias evidence, conversion thresholds, tax recovery, shared freight and rounding residuals. Defaults could reverse supplier rankings.
+- D15 · Proposed. Trigger alerts on validated imports. Confirm expiry and deduplication rules and limit simulation costs.
+- D16 · Open. Define exception ownership and trace retention. Retries may duplicate charges and traces may reveal commercial terms.

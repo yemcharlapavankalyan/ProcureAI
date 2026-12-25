@@ -40,3 +40,11 @@ Return 201 for created records and 200 for reads or completed updates. Use 401 f
 ```json
 {"error":{"code":"STALE_QUOTE","message":"Review updated supplier terms.","request_id":"demo-001","fields":["quote_revision"]}}
 ```
+
+## Additional proposed MVP routes
+
+- POST /quotes/{id}/matches/{line}/confirm records evidence and pack conversion.
+- POST /plans/{id}/versions/{version}/scenarios returns cost and coverage deltas without purchase authority.
+- GET /recommendations and GET /exceptions list alerts and corrective actions.
+- POST /exceptions/{id}/resolve revalidates corrections and records the actor.
+- GET /plans/{id}/attempts returns authorized redacted provider history.

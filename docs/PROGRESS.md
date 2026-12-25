@@ -34,6 +34,6 @@ Phase 1 complete. Local Python assertions and Git checks passed.
 
 No application tests exist. The arithmetic checks validate the example only. No solver was run.
 
-## Next review
+## Phase 1.1
 
-Consider [Phase 2](ROADMAP.md) for the local backend foundation. Resolve D06 in the [decision register](DECISIONS.md) before pinning dependencies.
+Phase 1 approved. Expanded MVP acceptance criteria, separated secondary and future capabilities and revised phase gates. Phase 2 authorized.

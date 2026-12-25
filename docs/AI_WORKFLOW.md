@@ -33,3 +33,7 @@ Use exact comparisons or verified integer scaling. Test overflow limits. Recompu
 ## Review and summary
 
 Render facts from the validated record, including gaps left, alternatives, costs and why offers were excluded. Localize prose while inserting authoritative values from the record. Fall back to a factual template if language output changes meaning or numbers. Distinguish proposed, approved and executed states. See [approval protocol](DATABASE.md).
+
+## Exceptions and scenarios
+
+For “buy the usual rice”, show possible SKUs and request pack size and budget. Block uncertain matches, missing charges and unconfirmed extraction. Distinguish landed cost from cash due when taxes are recoverable. Route exceptions to review and record corrections. Compare scenario totals against frozen inputs. Require fresh validation and review before converting any scenario or proactive alert into a purchase.

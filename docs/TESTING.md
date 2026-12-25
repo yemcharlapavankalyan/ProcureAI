@@ -22,3 +22,7 @@ Use Pytest if selected. Keep domain tests independent of the HTTP layer. Run tra
 Replay the [synthetic example](PRD.md) through import, quote review, planning and decision. Verify a ₹900 budget yields ₹880 payable and ₹20 remaining. Reject and confirm zero orders. Generate a fresh version, approve and execute twice with the same key. Expect one supplier order and one execution event. Change the quote before executing a separate approved plan and expect a conflict.
 
 Record commands, environment, counts, failures and skipped tests in [progress](PROGRESS.md). Collect latency and accuracy measurements only with documented inputs and reproducible methods.
+
+## Additional acceptance cases
+
+R11–R12 require confirmed carton conversions, blocked ambiguous matches and exact freight reconciliation. For R13 lower the sample budget to ₹850. Expect eight units from A for ₹820, two uncovered and no baseline changes. For R14–R15 replay an import twice, expect one alert, simulate a timeout and verify sanitized attempt history and corrective actions.

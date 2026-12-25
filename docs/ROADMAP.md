@@ -1,22 +1,17 @@
 # Development roadmap
 
-Only Phase 1 is authorized. Each later phase requires separate approval after review of scope, risks and test evidence. No delivery dates are assumed.
+Apply security reviews, automated tests and documentation at every phase. Phases 1.1 and 2 were approved together. Stop at Phase 2 for review. Each subsequent phase requires approval.
 
 | Phase | Scope | Exit evidence |
 | --- | --- | --- |
-| 1 | Local initialization, product and engineering documentation | File, link, example and ignore checks recorded |
-| 2 | Local backend foundation | Reproducible Python setup, pinned compatible dependencies, configuration validation, structured errors and redacted logs, one health route, passing local tests and setup guide |
-| 3 | Persistence and business isolation | PostgreSQL migrations, membership checks, tenant isolation and transaction tests |
-| 4 | Inventory and sales | Synthetic imports, row validation, atomic commit, deduplication and reproducible shortage calculations |
-| 5 | Supplier quotes and text instructions | Reviewable structured inputs, normalized units, comparable charges and rejected ambiguous terms |
-| 6 | Deterministic planning | Budget and constraint validator, solver comparison, explanations and infeasibility cases |
-| 7 | Review and purchase records | Authenticated decisions, stale-input checks, cross-plan safeguards, atomic orders, history and concurrency tests |
-| 8 | Web workflow | Accessible import, comparison, decision and history screens backed by tested contracts |
-| 9 | Multilingual assistance | Approved provider evaluation, voice and quote drafts, verified localized summaries, manual fallback and language review |
-| 10 | Release readiness and demonstration | End-to-end synthetic rehearsal, security and recovery review, measured limits and deployment proposal |
-
-## Proposed Phase 2 boundary
-
-Inspect Python tooling and verify current package support before choosing versions. Prefer one small backend package with a test directory. Specify the liveness contract in [API spec](API_SPEC.md), test successful and invalid configuration, and document clean local start and test commands.
-
-Defer database provisioning, UI, solver, AI calls, hosted CI and deployment. An early provider feasibility study may be worth scheduling separately if verified competition rules make it time-sensitive. No phase authorizes external resources by itself.
+| 1 | Product documentation and architecture | Initial requirements, risks and engineering guidance |
+| 1.1 | Product refinement | MVP acceptance criteria and explicit secondary and future boundaries |
+| 2 | Backend, PostgreSQL and Sarvam foundation | Local API, connectivity, migration tooling, provider client and separate mock and live evidence |
+| 3 | Inventory, supplier and document intelligence | Business-scoped imports, stock alerts, supplier evidence, extraction, reviewed SKU matches and normalized units |
+| 4 | Procurement optimization and simulation | Reconciled landed costs, deterministic constraints, independent validation and scenario deltas |
+| 5 | Agentic workflows and multilingual intelligence | Voice and text clarification, exception recovery, traceable AI attempts and grounded explanations |
+| 6 | Human approval and purchase order execution | Permission checks, immutable approvals, transactional orders, concurrency and audit tests |
+| 7 | Backend integration, security and evaluation | End-to-end backend tests, threat review and measured quality |
+| 8 | UI/UX design and frontend development | Obtain explicit user approval of UI/UX direction before frontend implementation. Verify accessible multilingual flows. |
+| 9 | Full-stack integration and production hardening | Recovery drills, performance and security evidence |
+| 10 | Deployment, demonstration and submission | Separate authorization for external actions, verified rules and synthetic demo |
