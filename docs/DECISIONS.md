@@ -41,3 +41,10 @@ Keep [technology evaluation](TECH_STACK.md) and [roadmap](ROADMAP.md) aligned wi
 
 - D24 · Compare supplier INR prices per normalized base unit before charges, with GST and discount percentage, freight per quote, minimum and availability in packs. Sort eligible offers first. No final landed-cost or procurement optimization yet.
 - D25 · Exact unambiguous codes, normalized names and aliases may match when units agree. Conflicting codes, unknown codes and partial descriptions stay unassigned until a user confirms. No language model is authorized to select a product.
+
+## Phase 4
+
+- D26 · Adopt [inr-cash-v1](COMMERCIAL.md) for prototype cash budgets. Explicit quote-level inclusive pricing, handling and minimums are required for planning. Legacy unknowns remain excluded.
+- D27 · Select bounded depth-first branch-and-bound for small requests. It uses arbitrary precision integer paise, exact Fraction scores and Decimal rounding. This avoids new native packages and permits line rounding and shared charges without linearization. CP-SAT was considered, not installed or benchmarked. Revisit it if real baskets frequently exhaust limits. This search can grow exponentially.
+- D28 · Maximize the sum of capped fill fractions separately at priority 3, then 2, then 1. Minimize cash payable, then summed normalized surplus. Deterministic offer and pack traversal breaks remaining ties. Default surplus cap is 100% per shortage to accommodate large minimum packs, adjustable down to zero. No buying items with zero gap. Positive demand requires at least one pack. Full mode requires every gap covered.
+- D29 · A supply upper bound and monotone budget cutoff prune branches. Only a finished search may report optimal or infeasible. Hitting 50,000 search nodes or one second yields feasible with a validated incumbent, unknown without one. A no-demand result is distinct. Validation checks feasibility, never proves optimality.
