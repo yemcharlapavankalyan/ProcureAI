@@ -160,3 +160,71 @@ async def test_cost(seeded):
     assert result["totals"]["landed"] == 494375
     data["items"][0]["packs"] = 1
     assert (await c.post(url, json=data)).status_code == 422
+
+
+async def test_partial_and_priority(seeded):
+    c, _, params, rice = seeded
+    dal = next(r for r in (await c.get(ROOT + "/inventory")).json() if r["sku"] == "D5")
+    params["product_ids"].append(dal["id"])
+    _, plan = await generate(c, params)
+    endpoint = f"{ROOT}/plans/{plan['id']}/simulations"
+    changes = {
+        "requirements": {str(dal["id"]): 15000},
+        "priorities": {str(dal["id"]): 3},
+    }
+    partial = (await c.post(endpoint, json=changes, headers=key("priority"))).json()
+    assert partial["result"]["selection"][0]["product"] == dal["id"]
+    assert partial["comparison"]["simulated"]["cost"] == 231875
+    assert (
+        next(
+            r
+            for r in partial["result"]["validation"]["coverage"]
+            if r["product"] == rice["id"]
+        )["unfulfilled"]
+        == 30000
+    )
+    full = (
+        await c.post(
+            endpoint, json={**changes, "require_full": True}, headers=key("full")
+        )
+    ).json()
+    assert full["result"]["status"] == "infeasible"
+    both = (
+        await c.post(
+            endpoint,
+            json={**changes, "require_full": True, "budget_paise": 500000},
+            headers=key("both"),
+        )
+    ).json()
+    assert both["comparison"]["simulated"]["cost"] == 494375
+    assert len(both["result"]["bill"]["orders"]) == 1
+
+
+async def test_reject_invalid_solver_result(seeded, monkeypatch):
+    from procureai import planning
+
+    c, _, params, _ = seeded
+    original = planning.solve
+
+    def faulty(p, limits):
+        result = original(p, limits)
+        result["selection"][0]["packs"] = 999
+        return result
+
+    monkeypatch.setattr(planning, "solve", faulty)
+    _, plan = await generate(c, params)
+    assert plan["kind"] == "diagnostic" and not plan["result"]["selection"]
+    assert "supply_limit" in plan["result"]["validation"]["errors"]
+    path = f"{ROOT}/plans/{plan['id']}"
+    assert (await c.get(path + "/costs")).status_code == 409
+    assert not (await c.get(path + "/validation")).json()["valid"]
+
+
+async def test_concurrent_retries(seeded):
+    import asyncio
+
+    c, _, params, _ = seeded
+    first, second = await asyncio.gather(generate(c, params), generate(c, params))
+    assert first == second
+    events = (await c.get(ROOT + "/audit")).json()
+    assert sum(e["action"] == "plan.optimal" for e in events) == 1

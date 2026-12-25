@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from .access import Input
 from .commercial import POLICY, Offer, scaled
-from .inventory import shortages
+from .inventory import shortage_rows
 from .matching import convert
 from .models import Line, Product, Quote, Supplier
 from .optimizer import Limits, Need, Problem, solve
@@ -98,7 +98,8 @@ def capture(ctx, params):
         raise HTTPException(404)
     inventory = []
     for r in sorted(
-        shortages(ctx, params.window, params.horizon), key=lambda x: x["product_id"]
+        shortage_rows(ctx, params.window, params.horizon, params.product_ids),
+        key=lambda x: x["product_id"],
     ):
         pk = r["product_id"]
         if pk in products:
@@ -226,7 +227,10 @@ def evaluate(snapshot):
             "status": "rejected",
             "validation": check,
             "selection": [],
-            "solver_status": result["status"],
+            "solver_status": result.get("status", "invalid")
+            if isinstance(result, dict)
+            else "invalid",
+            "config": {"solver": "pack-bnb-v1", **asdict(config)},
         }
     result["validation"] = check
     result["config"] = {"solver": "pack-bnb-v1", **asdict(config)}
@@ -244,6 +248,17 @@ def evaluate(snapshot):
                 "moq": chosen.moq,
                 "available": chosen.available,
                 "lead_days": chosen.lead,
+                "order_goods_minimum": chosen.minimum,
+                "standalone_pack_floor": max(
+                    chosen.moq, (need.gap + chosen.pack - 1) // chosen.pack
+                ),
+                "goods_paise": next(
+                    line["goods"]
+                    for order in result["bill"]["orders"]
+                    for line in order["lines"]
+                    if line["line"] == chosen.line
+                ),
+                "supplier_fees_paise": chosen.freight + chosen.handling,
                 "alternative_lines": [o.line for o in options if o != chosen],
                 "basis": "priority_fill_then_landed_cost_then_surplus",
                 "proof": result["status"],

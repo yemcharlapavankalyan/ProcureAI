@@ -36,3 +36,12 @@ R11–R12 require confirmed carton conversions, blocked ambiguous matches and ex
 Migrate a dedicated Compose database before enabling RUN_POSTGRES_TESTS. Tests create randomized synthetic organizations and persist test rows. Never target a shared production database. The suite checks scope isolation through HTTP and direct FK violations, revoked keys, stock constraints, movement deltas, aliases, CSV rollback, daily sales, shortages, expired prices, review gates and private file handling.
 
 Run the fixed PDF smoke test separately only when approved. Compare the reported supplier, reference, line count, descriptions and price flags against [SYN-101](../backend/tests/fixtures/synthetic/SYN-101.pdf). This is one extraction sample, not a reliability benchmark. No customer data is required.
+
+## Phase 4 evaluation
+
+Run the standard and PostgreSQL suites from the [README](../README.md). Use only a disposable database for round trips. Upgrade to head, downgrade to 30e4f12197f8, upgrade again and run alembic check.
+
+- test_commercial verifies inclusive and exclusive tax, half-up boundaries, fees, missing inputs and minimum order values.
+- test_optimizer compares the branch-and-bound rank to independent exhaustive counts on 80 deterministic seeded cases. The oracle separately calculates tax, discount, shared fees, quantity and affordability. It also tests exact budget boundaries, missing supply, priority, incumbent cutoffs and deliberate tampering.
+- test_proposals exercises version replay, concurrent retries, cross-organization denial, corrupt proposals, stale inventory and quote evidence, non-mutating scenarios and the [synthetic scenario matrix](../backend/tests/fixtures/synthetic/scenarios.json).
+- Run python -m procureai.evaluate from backend/ in the locked environment. It asserts 100 repetitions for each of two known budget cases and reports median and nearest-rank p95 of solver search microseconds. Timing excludes HTTP, DB, final bill formatting and validation. It is not an end-to-end latency estimate.

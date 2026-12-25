@@ -53,3 +53,13 @@ The FastAPI application composes access, inventory, supply and document routers 
 Inventory keeps movements with the updated balance. Sales aggregates drive a deterministic shortage function. Matching maps pack units and normalized aliases without provider calls. Recommendations are current read-time projections, with no notification scheduler. Comparisons sort exact price ratios and display rounded unit prices separately.
 
 The document storage adapter keeps small PDFs in PostgreSQL. Only explicit owner actions may contact Sarvam. A short transaction claims work before network I/O and a separate transaction saves the result. Review writes the corrected quotation, link and audit record together. This avoids an external queue for the MVP.
+
+## Phase 4 proposal pipeline
+
+The existing FastAPI monolith adds proposals.py for HTTP and persistence, planning.py for scoped snapshots and scenarios, commercial.py for billing, optimizer.py for finite pack search and validation.py for an independent feasibility check. No AI or network call participates.
+
+1. Under an organization write lock, read selected stock and sales, compute shortages and collect only matched quotes in that organization. Capture explicit prices, terms, dates, packs, match evidence and input parameters. Unmatched lines remain in Phase 3 review.
+2. Release the database transaction before the bounded CPU work. Integer pack decisions accumulate shared charges on first use. An optimistic remaining-supply bound prunes branches. The solver keeps the best complete allocation encountered before its deterministic node or elapsed-time limit.
+3. A separate validator rebuilds the selection from frozen references, checks ownership, constraints and coverage, independently recomputes tax and totals with integer ratios, then reconciles the full bill against the commercial service. Invalid proposals retain diagnostic reasons without selectable items. Feasibility checks cannot prove global optimality.
+4. Reauthorize and reacquire the organization lock. Recheck the replay key and compare live evidence before a single transaction inserts the version, items and audit event. Later reads compare inputs again, including the planning day. Changes do not rewrite history.
+5. Simulations deep-copy frozen inputs. Only the scenario and audit record are written. They cannot reserve stock or approve purchases. The coarse organization lock serializes writes and is a trade-off for a small deployment.

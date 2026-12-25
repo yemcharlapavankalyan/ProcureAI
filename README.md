@@ -2,7 +2,7 @@
 
 ProcureAI is a planned multilingual procurement assistant for Indian small and medium-sized businesses. An owner should be able to ask what to reorder, compare supplier terms, review a plan within budget and approve specific purchases.
 
-**Phase 3 · Inventory, suppliers and document review.** Import inventory and daily sales, inspect shortages, compare supplier packs, review quotations and check alerts. No frontend, optimizer or purchase execution exists.
+**Phase 4 · Procurement proposals and simulation.** Compare exact landed costs, plan against stock shortages and a cash limit, and test alternative constraints. The backend produces proposals only. No frontend, approvals or orders exist.
 
 ## Run locally
 
@@ -31,7 +31,7 @@ uv run --locked alembic current
 uv run --locked alembic check
 ```
 
-Apply the four Phase 3 revisions before using business routes. After adding mapped models, import them in migrations/env.py, run `uv run --locked alembic revision --autogenerate -m "describe change"` and review both directions. Test `uv run --locked alembic downgrade -1` only after applying a reversible revision on a disposable database. From the root, `docker compose down` retains the database volume. Changing the password in .env does not rotate an initialized database.
+Apply all migrations through e85cd97d4239 before using business routes. After adding mapped models, import them in migrations/env.py, run `uv run --locked alembic revision --autogenerate -m "describe change"` and review both directions. Test `uv run --locked alembic downgrade -1` only after applying a reversible revision on a disposable database. From the root, `docker compose down` retains the database volume. Changing the password in .env does not rotate an initialized database.
 
 ## Verify from backend/
 
@@ -68,6 +68,15 @@ Use a new organization name for each bootstrap. The demo uses a fixed name, so s
 Document AI is opt-in. Only enable DOCUMENT_AI_ENABLED for approved documents. A separate live verification command, `uv run --locked python -m procureai.document_smoke`, sends the fixed SYN-101 PDF to Sarvam using available account quota regardless of the HTTP feature flag. Do not use customer documents for testing.
 
 Phase 3 verification passed all 36 PostgreSQL-enabled tests. The live Document AI check matched the supplier, quote reference, both descriptions and both prices, and returned source annotations. [Verification details](docs/PROGRESS.md)
+
+## Plan with the synthetic grocery dataset
+
+Use a fresh development seed. Phase 3 quotes lack explicit tax treatment, handling and minimum order amounts. They remain readable but cannot be planned until complete quotes are recorded. See [commercial assumptions](docs/COMMERCIAL.md) and [planning endpoints](docs/API_SPEC.md).
+
+1. In Swagger, create a procurement request for the seeded R25 product ID, budget_paise 300000 and a deadline five days from today. Use a fresh Idempotency-Key for each new operation and reuse it only for retries.
+2. Generate a plan for that request. The 30 kg gap requires 50 kg to meet either supplier minimum. Five 10 kg packs at ₹515 plus ₹128.75 GST and ₹220 freight total ₹2,923.75. That leaves ₹76.25. The 20 kg surplus is shown separately.
+3. Simulate blocking the selected supplier. Two 25 kg packs from the other supplier cost ₹2,975, an increase of ₹51.25. Set excess_pct to 0 instead and neither minimum fits.
+4. To reproduce the small deterministic benchmark without database or provider traffic run `uv run --locked python -m procureai.evaluate` from backend/.
 
 ## Phase 2 verification
 

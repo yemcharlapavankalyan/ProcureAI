@@ -12,6 +12,17 @@ def half_up(n, d):
 
 
 def validate(p, result):
+    try:
+        return check_candidate(p, result)
+    except (KeyError, TypeError, AttributeError, ValueError, ArithmeticError):
+        return {
+            "valid": False,
+            "errors": ["malformed_solution"],
+            "checked_selection": False,
+        }
+
+
+def check_candidate(p, result):
     needs = {n.product: n for n in p.needs}
     offers = {o.line: o for o in p.offers}
     quantities = defaultdict(int)
@@ -19,9 +30,30 @@ def validate(p, result):
     chosen = []
     errors = []
     seen = set()
+    if result["status"] not in (
+        "optimal",
+        "feasible",
+        "unknown",
+        "infeasible",
+        "no_demand",
+    ):
+        errors.append("invalid_status")
+    if result["status"] in ("optimal", "infeasible") and result["stop"]:
+        errors.append("unproven_status")
+    if (result["status"] == "no_demand") != (not any(n.gap for n in p.needs)):
+        errors.append("demand_status")
+    reported = {
+        r["line"]: r for order in result["bill"]["orders"] for r in order["lines"]
+    }
     if any(n.org != p.org for n in p.needs):
         errors.append("foreign_need")
     for row in result["selection"]:
+        if any(
+            type(row[k]) is not int
+            for k in ("line", "product", "supplier", "quote", "units")
+        ):
+            errors.append("invalid_identifier")
+            continue
         o = offers.get(row.get("line"))
         if not o or o.org != p.org or o.product not in needs:
             errors.append("invalid_source")
@@ -68,6 +100,15 @@ def validate(p, result):
         net = gross - half_up(gross * o.discount, 10000)
         tax = half_up(net * o.gst, 10000 + o.gst if o.inclusive else 10000)
         goods = net if o.inclusive else net + tax
+        billed = reported.get(o.line, {})
+        if (gross, gross - net, goods - tax, tax, goods) != (
+            billed.get("gross"),
+            billed.get("discount"),
+            billed.get("taxable"),
+            billed.get("gst"),
+            billed.get("goods"),
+        ):
+            errors.append("line_cost")
         order = orders.setdefault(o.supplier, [o, 0])
         if order[0].quote != o.quote:
             errors.append("mixed_quotes")

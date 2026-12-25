@@ -359,7 +359,15 @@ def shortages(
     window: Annotated[int, Query(ge=1, le=365)] = 7,
     horizon: Annotated[int, Query(ge=1, le=90)] = 7,
 ):
+    return shortage_rows(ctx, window, horizon)
+
+
+def shortage_rows(ctx, window, horizon, ids=None):
     today = date.today()
+    sales_filter = Sale.product_id.in_(ids) if ids is not None else True
+    products = active(ctx)
+    if ids is not None:
+        products = products.where(Product.id.in_(ids))
     totals = {
         pk: (days, total)
         for pk, days, total in ctx.db.execute(
@@ -367,13 +375,14 @@ def shortages(
             .where(
                 Sale.org_id == ctx.org,
                 Sale.day.between(today - timedelta(days=window - 1), today),
+                sales_filter,
             )
             .group_by(Sale.product_id)
         )
     }
     return [
         shortage(p, *totals.get(p.id, (0, 0)), window, horizon)
-        for p in ctx.db.scalars(active(ctx).order_by(Product.id))
+        for p in ctx.db.scalars(products.order_by(Product.id))
     ]
 
 

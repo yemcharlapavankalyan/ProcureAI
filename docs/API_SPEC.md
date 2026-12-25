@@ -1,4 +1,4 @@
-# HTTP API proposal
+# HTTP API
 
 ## Implemented Phase 2 routes
 
@@ -41,10 +41,50 @@ Use [inventory headers](../backend/tests/fixtures/synthetic/inventory.csv) with 
 Replace supplier_id with a local supplier. Submit decimal strings for fractional INR and rates. Prices are per quoted pack, rates in percent and freight per quote. Missing conditions stay unknown. The same body applies to document review. Explicitly choose a supplier and correct extracted values. Never submit a model response directly.
 
 ```json
-{"supplier_id":1,"reference":"SYN-101","issued":"2026-01-01","valid_until":"2027-12-31","freight":"350.00","terms":"Net 15","lines":[{"sku":"R25","description":"Sona Masoori Rice","unit":"kg","size":"25","price":"1250.00","available":40,"moq":2,"lead_days":4,"gst":"5","discount":"0"}]}
+{"supplier_id":1,"reference":"SYN-101","issued":"2026-01-01","valid_until":"2027-12-31","freight":"350.00","handling":"0","minimum_order":"0","gst_inclusive":false,"terms":"Net 15","lines":[{"sku":"R25","description":"Sona Masoori Rice","unit":"kg","size":"25","price":"1250.00","available":40,"moq":2,"lead_days":4,"gst":"5","discount":"0"}]}
 ```
 
-## Proposed procurement API
+## Implemented Phase 4 routes
+
+All use /api/v1 and an authenticated organization. Editors and owners can calculate and generate. Viewers have read access. For every persisted POST send Idempotency-Key with 8–80 letters, digits, underscores or hyphens. The server hashes keys scoped to actor, organization, operation and parent. Replays return the existing record. Changed payloads with the same key return 409. A new generation key produces a new version. The API has no order-creation or approval route.
+
+| Method and path | Input or result |
+| --- | --- |
+| POST /landed-cost | deadline and items of line_id and packs. Checks current offer terms, limits and dates. No replay key needed. |
+| POST /procurement-requests | Save budget_paise, deadline and product_ids. Returns request id. |
+| POST /procurement-requests/{id}/plans | No body. Capture live data, solve, validate and persist a new version or an explicitly marked diagnostic. |
+| GET /plans/{id} | Unique version ID, request, version number, inputs, solver output, validation, selection evidence and current stale flag |
+| GET /plans/{id}/validation | Recorded checks, coverage and current stale flag |
+| GET /plans/{id}/costs | Historical allocated cost breakdown. Rejected candidates return 409. |
+| POST /plans/{id}/simulations | Apply explicit overrides to frozen plan inputs. Stale baselines remain historical experiments. |
+| GET /simulations/{id} | Separate scenario record with inputs and result |
+| GET /simulations/{id}/comparison | Original and simulated costs, suppliers, remaining budget, coverage, deltas and overrides |
+
+### Synthetic request examples
+
+Use real IDs from the organization and a current or future ISO deadline. Quote fields handling, minimum_order and freight are INR strings. gst_inclusive is a boolean. Missing fields exclude an offer even if Phase 3 base-price comparison is available. The planning API uses integer paise throughout. See [cost policy](COMMERCIAL.md).
+
+```json
+{"product_ids":[1,2],"deadline":"2027-01-10","budget_paise":300000,"priorities":{"1":3,"2":2},"window":7,"horizon":7,"excess_pct":100,"require_full":false}
+```
+
+Use 1–16 distinct active products and at most 32 matched lines including expired history. Narrow the product list if the snapshot exceeds that limit (413). Window 1–365 days, horizon 1–90 days. Tier 3 is highest. Defaults map critical to 3, high to 2 and other records to 1. Default excess_pct 100 allows up to twice a gap, while 0 forbids surplus. Full mode requires every positive gap covered. Unknown IDs or invalid overrides fail closed.
+
+```json
+{"deadline":"2027-01-10","items":[{"line_id":7,"packs":2},{"line_id":8,"packs":3}]}
+```
+
+Simulation example. All fields are optional but supply at least one change. requirements replaces net shortages in base units keyed by product ID. prices sets pack prices by line ID. freight and minimums are keyed by quote ID. blocked contains supplier IDs. Overrides must reference the frozen input set.
+
+```json
+{"budget_paise":500000,"blocked":[2],"prices":{"7":120000},"priorities":{"1":3},"requirements":{"1":60000},"freight":{"5":15000},"minimums":{"5":200000},"excess_pct":50,"require_full":true,"deadline":"2027-01-15"}
+```
+
+Only optimal and feasible responses with valid checks and a nonempty selection are proposals. Unknown, infeasible, rejected and no_demand are diagnostics. A valid empty check does not certify a purchase. Input changes before publication return 409. Retry with refreshed inputs. Newly generated versions never replace earlier ones.
+
+## Future API sketches
+
+Earlier planning route ideas below are superseded by the implemented routes above. Only implemented paths appear in OpenAPI.
 
 Paths below share the proposed `/api/v1` prefix. Use JSON except for file uploads. Resolve business membership and permissions server-side for each resource. Authentication mechanism, pagination limits and upload limits remain open.
 

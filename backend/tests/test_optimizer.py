@@ -158,3 +158,17 @@ def test_exhaustive():
                 -obj["landed"],
                 -Fraction(obj["excess"]),
             ) == best
+
+
+def test_offer_limits_and_duplicate_protection():
+    p = sample()
+    a = p.offers[0]
+    limited = replace(p, offers=[replace(a, available=2)])
+    assert solve(limited)["selection"][0]["packs"] == 2
+    result = solve(p)
+    result["selection"] *= 2
+    assert "duplicate_line" in validate(p, result)["errors"]
+    assert not validate(p, {})["valid"]
+    timed = solve(p, Limits(nodes=3))
+    timed["status"] = "optimal"
+    assert not validate(p, timed)["valid"]

@@ -14,19 +14,19 @@ AI assists with language and extraction. Application code owns transitions, calc
 For a complete sales window of W days and a replenishment horizon of H days, propose the following whole-unit baseline. Require W and H to be positive. Choose the window, horizon and safety stock with the owner. Missing periods, returns and stockouts need explicit treatment.
 
 ```text
-target = ceil(units_sold × H / W) + safety_stock
-gap = max(0, target − usable_on_hand)
+target = max(reorder, ceil(units_sold × H / W) + safety_stock)
+gap = max(0, target − (on_hand − reserved + incoming))
 ```
 
-For each eligible offer choose a nonnegative integer pack count. Convert to base units using confirmed pack size. Enforce availability, minimums when used, delivery constraints and expiry. Initially cap allocations at each gap. Report when pack sizes prevent full coverage.
+For each eligible offer choose a nonnegative integer pack count. Convert to base units using confirmed pack size. Enforce availability, minimums when used, delivery constraints and expiry. Cap quantities by gap plus the configured surplus allowance. Report when pack sizes prevent full coverage.
 
 Compute payable cost from exact line amounts, applicable discounts, taxes and supplier charges counted once per applicable order. Require a confirmed calculation and rounding policy. Reject unsupported terms. Enforce total payable ≤ confirmed budget.
 
-Proposed objective in order of priority
+Phase 4 uses the [prototype cost policy](COMMERCIAL.md) without model tools. The objectives run in this order
 
-1. Maximize weighted coverage using agreed SKU priorities and normalized fill fractions for positive gaps.
+1. Maximize summed fill fractions within tier 3, then tier 2, then tier 1. Cap credit at each gap.
 2. Minimize total payable cost.
-3. Break remaining ties by stable supplier and offer IDs.
+3. Minimize normalized surplus. Retain the first remaining tie in deterministic traversal order.
 
 Use exact comparisons or verified integer scaling. Test overflow limits. Recompute every constraint and total independently of the solver. Distinguish optimal, feasible with unproven optimality, infeasible and unknown outcomes. A timeout without a validated candidate yields no actionable plan. Zero demand or no affordable allocation produces an explanation and no orders.
 

@@ -1,6 +1,6 @@
 # Development roadmap
 
-Apply security reviews, automated tests and documentation at every phase. Phase 3 is approved. Stop before Phase 4. Each subsequent phase requires approval.
+Apply security reviews, automated tests and documentation at every phase. Phase 4 is approved. Stop before Phase 5. Each subsequent phase requires approval.
 
 | Phase | Scope | Exit evidence |
 | --- | --- | --- |

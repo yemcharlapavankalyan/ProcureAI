@@ -1,6 +1,6 @@
 # Project progress
 
-**Current milestone** — Phase 3 complete. Phase 4 awaits approval.
+**Current milestone** — Phase 4 complete. Phase 5 awaits approval.
 
 ## Phase 1 baseline
 
@@ -70,3 +70,14 @@ Phase 2 verification complete. Phase 3, UI work and event submission remain out 
 - R25 recorded 70,000 g sold over seven days. Physical 40,000 minus reserved 10,000 plus inbound 20,000 gives 50,000 g projected. Demand plus safety gives 80,000 g and a 30,000 g gap. Two valid offers at ₹50 and ₹51.50 per kg precede the expired ₹44 offer. This is a base-price comparison.
 - One genuine Sarvam Document AI submission of the synthetic SYN-101 PDF returned 201 in 440 ms. Status and results returned 200 in 148 and 137 ms respectively, excluding the polling delay. The seller, reference, two descriptions and two prices matched. Annotations were present. No credit consumption metric or general accuracy is claimed. Separate mocked API tests verified correction, cross-organization denial and inert handling of hostile text.
 - Remaining risks include operator recovery for interrupted jobs, review of commercial assumptions and production access, retention and upload hardening. Phase 4 requires approval before implementing landed costs, deterministic planning and scenarios.
+
+## Phase 4 · Deterministic optimization and simulation
+
+Published the five approved Phase 3 commits through be8889d. The public main SHA matched via anonymous GitHub API. Phase 4 checkpoints remain local.
+
+- Introduced inr-cash-v1, exact bounded search, independent validation, versioned proposals and historical simulations. The [API guide](API_SPEC.md) documents nine authenticated operations. No new runtime dependencies or lockfile changes.
+- Verified the reversible e85cd97d4239 migration on disposable Docker PostgreSQL 18.4. Metadata check passed. The final full run passed 70 tests in 3.29 seconds. Default run passed 56 with 14 database tests skipped. Ruff checked 38 Python files.
+- Independent exhaustive enumeration matched all 80 seeded cases. Of 55 optimal positive allocations, all 55 passed validation and stayed on budget, with 17 complete and 38 partial. The remaining 25 were infeasible. Controlled time and node limits returned unknown or feasible without claiming optimality. A tampered quantity was rejected before any plan item could persist.
+- The two synthetic budget fixtures reproduced identical selections in 200 runs per platform. macOS ARM64 Python 3.13.1 median 83 µs, p95 93 µs. Linux aarch64 Docker Python 3.13.18 median 85 µs, p95 97 µs. Tiny search times only. Larger requests can exhaust limits.
+- Synthetic rice case, 30 kg gap and ₹3,000 budget. Five 10 kg packs from Coastal cost ₹2,923.75, leaving ₹76.25. Blocking Coastal increased cost by ₹51.25. One paisa below the cheapest valid basket was infeasible. Disallowing surplus also prevented purchase. Nine stored scenario fixtures plus multi-product priority and full-coverage cases passed. Rice and dal shared one ₹350 freight charge at ₹4,943.75 total. No inventory, source quote or baseline changes in simulations.
+- Future work includes larger-basket evaluation, commercial policy review, production limits and reservation timing. Phase 5 awaits approval. No execution paths were added.
