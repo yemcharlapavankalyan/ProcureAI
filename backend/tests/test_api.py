@@ -36,7 +36,7 @@ async def test_routes(api_client, settings):
             "api_version": "v1",
         }
         assert (await client.get("/docs")).status_code == 200
-        assert set((await client.get("/openapi.json")).json()["paths"]) == {
+        assert set((await client.get("/openapi.json")).json()["paths"]) >= {
             "/health/live",
             "/health/ready",
             "/api/v1/info",

@@ -1,6 +1,6 @@
 # Security requirements
 
-Phase 2 has no business endpoints or authentication. Keep it on loopback. Environment settings mask keys and passwords. Configure CORS_ORIGINS as a JSON array of explicit HTTP origins, empty by default. Development docs are disabled in production mode. The documented startup disables raw access logs. Application logs contain route templates, generated IDs, timings and outcomes. Never enable verbose HTTP wire logging with real credentials.
+Phase 2 introduced public health and metadata endpoints. Keep it on loopback. Environment settings mask keys and passwords. Configure CORS_ORIGINS as a JSON array of explicit HTTP origins, empty by default. Development docs are disabled in production mode. The documented startup disables raw access logs. Application logs contain route templates, generated IDs, timings and outcomes. Never enable verbose HTTP wire logging with real credentials.
 
 The following requirements remain subject to implementation and review.
 
@@ -20,3 +20,7 @@ Use blank placeholders in [.env.example](../.env.example). Inject private values
 Before processing customer records, confirm consent, retention and deletion rules for audio, quotes, transcripts, audit records and backups. Review vendor data handling, residency and applicable legal obligations with qualified reviewers. No compliance claim is made. Send only authorized minimum data to approved providers.
 
 Before release, select identity and session controls, address CSRF for cookie-based writes, restrict allowed origins, verify least-privilege database access and rehearse restore and incident response. External supplier dispatch requires a separate design and approval.
+
+## Phase 3 local identity
+
+A trusted operator creates an organization and its owner offline. Store the one-time, randomly generated 256-bit bearer token in a password manager. Only its SHA-256 digest is persisted. Owner-issued editor and viewer tokens can be revoked. Never pass tokens in URLs. Use loopback locally and TLS before any remote use. Tokens do not expire automatically. Owner recovery, rotation, rate limits and managed identity remain deployment prerequisites. Authentication determines organization on every request. Ownership cannot be supplied in resource bodies. Application transactions finish before responses are sent.

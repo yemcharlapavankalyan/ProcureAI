@@ -1,6 +1,7 @@
 from alembic import context
 from sqlalchemy import create_engine, pool
 
+from procureai import models  # noqa: F401
 from procureai.config import load_settings
 from procureai.database import Base, database_url
 

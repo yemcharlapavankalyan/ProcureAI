@@ -6,14 +6,21 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
+from . import access
 from .config import Settings, load_settings
 from .database import Database
 from .observability import configure_logging, event, new_request_id, request_id
 from .routes import ErrorDetail, ErrorResponse, health, v1
 
 ERRORS = {
+    401: ("UNAUTHORIZED", "Bearer credential required"),
+    403: ("FORBIDDEN", "Permission denied"),
+    409: ("CONFLICT", "Duplicate or conflicting record"),
+    413: ("TOO_LARGE", "Upload too large"),
+    415: ("INVALID_MEDIA", "Unsupported file"),
     404: ("NOT_FOUND", "Resource not found"),
     405: ("METHOD_NOT_ALLOWED", "Method not allowed"),
     422: ("INVALID_REQUEST", "Invalid request"),
@@ -53,6 +60,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.include_router(health)
     app.include_router(v1)
+    app.include_router(access.router)
+
+    @app.exception_handler(IntegrityError)
+    async def conflict(request, exc):
+        return error(409)
+
+    @app.exception_handler(OperationalError)
+    async def unavailable(request, exc):
+        return error(503)
 
     @app.exception_handler(HTTPException)
     async def http_error(request, exc):
@@ -71,6 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 response = await call_next(request)
             except Exception:  # noqa: BLE001 - sanitize unexpected failures at the API boundary
                 response = error(500)
+            response.headers["Cache-Control"] = "no-store"
             response.headers["X-Request-ID"] = request_id.get()
             event(
                 "request",
@@ -84,6 +101,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             request_id.reset(token)
 
     app.add_middleware(
-        CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET"]
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
     )
     return app
