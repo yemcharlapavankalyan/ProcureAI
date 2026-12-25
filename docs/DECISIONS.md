@@ -9,7 +9,7 @@
 | D03 | Proposed | Modular monolith backed by one relational database | Simplifies atomic writes. Revisit if workloads require independent scaling. |
 | D04 | Proposed | Immutable plan versions and separate decision and execution commands | Adds a transition but makes stale approval and retry handling explicit |
 | D05 | Proposed | INR, whole units and structured imports first | Reduces ambiguity. Validate against real purchasing practices before locking schemas. |
-| D06 | Open | Python version, HTTP stack and dependency manager | Resolve and test a minimal environment in Phase 2 |
+| D06 | Resolved in D17 | Python version, HTTP stack and dependency manager | Resolve and test a minimal environment in Phase 2 |
 | D07 | Open | Identity, business roles and data retention | Define owner permissions and privacy boundaries before persistence |
 | D08 | Open | Sales windows, safety stock, returns, inbound orders and reservations | Validate sample cases with owners before demand and execution work |
 | D09 | Open | Tax, rounding, pack conversions, discounts and delivery constraints | Obtain reviewed examples before quote normalization |
@@ -25,3 +25,10 @@ Keep [technology evaluation](TECH_STACK.md) and [roadmap](ROADMAP.md) aligned wi
 - D14 · Open. Agree alias evidence, conversion thresholds, tax recovery, shared freight and rounding residuals. Defaults could reverse supplier rankings.
 - D15 · Proposed. Trigger alerts on validated imports. Confirm expiry and deduplication rules and limit simulation costs.
 - D16 · Open. Define exception ownership and trace retention. Retries may duplicate charges and traces may reveal commercial terms.
+
+## Phase 2 · 2026-12-25
+
+- D17 · Selected. Python 3.13.1 resolved and passed tests with the [locked stack](TECH_STACK.md). Use uv and synchronous psycopg for a small backend. Revisit concurrency under measured load.
+- D18 · Selected. Boot without database credentials for local diagnostics. Fail readiness closed. Use an isolated PostgreSQL cluster for integration tests and loopback-only Compose for development. Keep production database role and TLS policies open.
+- D19 · Selected. Use HTTPX directly for the narrow [documented chat subset](AI_WORKFLOW.md). Validate the response and never expose a generic proxy. Live access and broader language quality need separate evidence.
+- D20 · Deferred. Add business persistence, permissions and services only alongside real workflows. No frontend implementation before UI/UX approval.

@@ -1,6 +1,17 @@
 # Technology evaluation
 
-**All choices are provisional.** Local CLI availability is recorded in [progress](PROGRESS.md). No compatibility matrix, dependency versions or vendor capabilities have been verified.
+**Phase 2 selection** — Python 3.13.1 with uv 0.13.0. The [lockfile](../backend/uv.lock) pins the environment tested on macOS ARM64. Recheck platform support before deployment.
+
+| Area | Verified installed versions |
+| --- | --- |
+| HTTP | FastAPI 0.168.4, Uvicorn 0.58.0, HTTPX 0.29.0 |
+| Validation | Pydantic 2.14.4, Pydantic Settings 2.16.4 |
+| Storage | PostgreSQL 18.4, SQLAlchemy 2.1.10, psycopg binary 3.3.11, Alembic 1.20.1 |
+| Quality | Pytest 9.2.0, Ruff 0.17.8 |
+
+## Evaluation criteria
+
+The original evaluation below also covers future dependencies. See [progress](PROGRESS.md) for verification limits.
 
 | Candidate | Intended use and trade-off | Evidence required before adoption |
 | --- | --- | --- |

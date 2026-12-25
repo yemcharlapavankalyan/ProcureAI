@@ -2,7 +2,11 @@
 
 ## Phase 1
 
-Check the requested file inventory, nonempty Markdown titles, relative links, fenced JSON examples and blank environment values. Use Git ignore probes for local configuration, private inputs, build artifacts and tracked examples. Inspect untracked files before committing. No runtime test command exists yet.
+Check the requested file inventory, nonempty Markdown titles, relative links, fenced JSON examples and blank environment values. Use Git ignore probes for local configuration, private inputs, build artifacts and tracked examples. Inspect untracked files before committing. Phase 1 had no runtime tests.
+
+## Phase 2
+
+Use the [backend commands](../README.md). HTTPX ASGI transport exercises the app with its lifespan. MockTransport isolates provider errors, usage, retries and redaction. The optional PostgreSQL test creates a temporary table and verifies rollback. Use a dedicated database. The independent live smoke script has no automatic retries and validates a response shape only.
 
 ## Proposed test layers
 
@@ -15,7 +19,7 @@ Check the requested file inventory, nonempty Markdown titles, relative links, fe
 | Languages (R3, R10) | Synthetic multilingual inputs, changed numerals, code-switching and provider outage | Human language review, preserved facts and working manual fallback |
 | Security | Cross-business records, malformed uploads, injected instructions and secret-like dummy markers | Denied access, bounded failure and redacted logs |
 
-Use Pytest if selected. Keep domain tests independent of the HTTP layer. Run transaction and migration tests against isolated PostgreSQL. Use provider doubles by default and report separately any explicitly approved live checks. Test UI keyboard access, small screens and supported scripts.
+Use Pytest. Keep domain tests independent of the HTTP layer. Run transaction and migration tests against isolated PostgreSQL. Use provider doubles by default and report separately any explicitly approved live checks. Test UI keyboard access, small screens and supported scripts.
 
 ## End-to-end acceptance
 

@@ -1,6 +1,8 @@
 # Security requirements
 
-These are design requirements. No controls have been implemented or audited.
+Phase 2 has no business endpoints or authentication. Keep it on loopback. Environment settings mask keys and passwords. Configure CORS_ORIGINS as a JSON array of explicit HTTP origins, empty by default. Development docs are disabled in production mode. The documented startup disables raw access logs. Application logs contain route templates, generated IDs, timings and outcomes. Never enable verbose HTTP wire logging with real credentials.
+
+The following requirements remain subject to implementation and review.
 
 | Risk | Required protection | Verification |
 | --- | --- | --- |

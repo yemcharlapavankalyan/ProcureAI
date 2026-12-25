@@ -1,4 +1,12 @@
-# Proposed architecture
+# Architecture
+
+## Phase 2 implementation
+
+Under backend/procureai, main.py composes the app, CORS, errors and lifespan. routes.py owns HTTP handlers and response schemas. config.py validates server settings, database.py owns sessions and metadata, observability.py emits structured events and sarvam.py isolates the provider contract. smoke.py is a private CLI. Tests and migrations live beside this package.
+
+Use synchronous database calls in synchronous request handlers. Keep blocking provider calls out of async handlers. Introduce domain models, business services, repositories and authorization modules with their first real use cases. No empty layers or purchase tools exist.
+
+## Target architecture
 
 One backend application owns business rules and database writes. A web client handles review and capture. A shared database makes atomic decisions and order creation practical. Modules need explicit ownership to keep shared storage from turning into unrestricted cross-module writes.
 

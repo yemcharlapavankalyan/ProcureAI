@@ -1,8 +1,8 @@
 # Project progress
 
-**Phase 1** — Local initialization and documentation. Subsequent phases await owner approval.
+**Current milestone** — Phase 2 backend foundation. Phase 3 awaits user approval.
 
-## Baseline
+## Phase 1 baseline
 
 The workspace was empty and had no Git repository. Initialized a local repository on main. No commit, remote, scaffolding, dependency installation or external service setup.
 
@@ -17,7 +17,7 @@ Observed on Darwin arm64 using local version commands
 | Docker CLI | 29.10.1 |
 | PostgreSQL client (psql) | 18.4 |
 
-CLI versions establish availability only. Docker daemon readiness, database server availability, dependency compatibility and provider access remain unchecked.
+CLI versions establish availability only. Docker daemon readiness, database server availability, dependency compatibility and provider access were unchecked at this milestone.
 
 ## Deliverables
 
@@ -32,8 +32,21 @@ Phase 1 complete. Local Python assertions and Git checks passed.
 - All four proposed environment settings were blank. Git correctly handled 11 ignored paths and two intentionally visible paths.
 - Arithmetic checks confirmed the synthetic supplier costs, the budget cutoff for supplier A and the ₹20 remainder for B.
 
-No application tests exist. The arithmetic checks validate the example only. No solver was run.
+No application tests existed in Phase 1. The arithmetic checks validate the example only. No solver was run.
 
 ## Phase 1.1
 
 Phase 1 approved. Expanded MVP acceptance criteria, separated secondary and future capabilities and revised phase gates. Phase 2 authorized.
+
+## Phase 2 · 2026-12-25
+
+Local checkpoints 4d04b9b and d1a6b5d preserve Phases 1 and 1.1. Backend modules, Compose, Alembic, environment template, lockfile and tests are described in the [README](../README.md). No deployment or remote.
+
+- Python 3.13.1 and uv 0.13.0 resolved and synced the [locked dependencies](TECH_STACK.md). No fallback needed. pip3 and Homebrew also present.
+- Docker Compose 5.8.1 passed `docker compose config -q` using a synthetic password. Docker Desktop socket unavailable. Container launch and image pull unverified.
+- Default PostgreSQL port 5432 accepted an unsandboxed readiness probe. Integration tests used a separate local PostgreSQL 18.4 cluster with a private Unix socket. Verified SELECT 1, transaction rollback and successful Alembic upgrade head, current and check with no application revisions. Test server stopped.
+- Uvicorn loopback probes returned 200 with request IDs for /health/live, /health/ready, /api/v1/info, /docs and /openapi.json. Tests also verify sanitized 503 failures.
+- Pytest default run passed 18 with one PostgreSQL skip. RUN_POSTGRES_TESTS=1 passed all 19. Provider requests were mocked. Switched from deprecated TestClient HTTPX fallback to ASGITransport. Ruff check and format verification passed for 13 Python files.
+- Official Sarvam chat contract reviewed. Smoke script reported missing_key without making an HTTP request. Genuine verification pending local credentials.
+
+Phase 3 awaits approval. Start with authorization boundaries, a small versioned stock and sales import, supplier evidence and reviewed document matches. Confirm units, returns and duplicate rules before calculating shortages.

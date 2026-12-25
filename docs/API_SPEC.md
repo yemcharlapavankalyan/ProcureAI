@@ -1,10 +1,21 @@
 # HTTP API proposal
 
-Draft contract for discussion. No routes exist. Paths below share the proposed `/api/v1` prefix. Use JSON except for file uploads. Resolve business membership and permissions server-side for each resource. Authentication mechanism, pagination limits and upload limits remain open.
+## Implemented Phase 2 routes
+
+| GET path | Result |
+| --- | --- |
+| /health/live | 200 with status live, no dependencies |
+| /health/ready | 200 with status ready after SELECT 1, otherwise 503 DATABASE_UNAVAILABLE |
+| /api/v1/info | 200 with name ProcureAI and api_version v1 |
+
+Application responses include a server-generated X-Request-ID. HTTP errors use an error object with code, message and request_id. No raw validation values or database details are returned. Development and test expose /docs and /openapi.json. Production disables both. No public AI route exists.
+
+## Proposed procurement API
+
+Paths below share the proposed `/api/v1` prefix. Use JSON except for file uploads. Resolve business membership and permissions server-side for each resource. Authentication mechanism, pagination limits and upload limits remain open.
 
 | Method and path | Purpose |
 | --- | --- |
-| GET /health | Minimal liveness response without environment details |
 | POST /imports | Stage inventory or sales file and return validation report |
 | POST /imports/{id}/commit | Apply a validated batch atomically |
 | POST /quotes | Upload supplier evidence and create a draft |

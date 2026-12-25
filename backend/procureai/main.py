@@ -1,0 +1,89 @@
+import logging
+from contextlib import asynccontextmanager
+from time import monotonic
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+from .config import Settings, load_settings
+from .database import Database
+from .observability import configure_logging, event, new_request_id, request_id
+from .routes import ErrorDetail, ErrorResponse, health, v1
+
+ERRORS = {
+    404: ("NOT_FOUND", "Resource not found"),
+    405: ("METHOD_NOT_ALLOWED", "Method not allowed"),
+    422: ("INVALID_REQUEST", "Invalid request"),
+    500: ("INTERNAL_ERROR", "Internal server error"),
+    503: ("DATABASE_UNAVAILABLE", "Database unavailable"),
+}
+
+
+def error(status, headers=None):
+    code, message = ERRORS.get(status, ("HTTP_ERROR", "Request failed"))
+    body = ErrorResponse(
+        error=ErrorDetail(code=code, message=message, request_id=request_id.get())
+    )
+    return JSONResponse(body.model_dump(), status_code=status, headers=headers)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    configure_logging(settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        app.state.db = Database(settings) if settings.postgres_password else None
+        try:
+            yield
+        finally:
+            if app.state.db:
+                app.state.db.engine.dispose()
+
+    public_docs = settings.app_env != "production"
+    app = FastAPI(
+        title="ProcureAI",
+        version="0.1.0",
+        lifespan=lifespan,
+        openapi_url="/openapi.json" if public_docs else None,
+        redoc_url=None,
+    )
+    app.include_router(health)
+    app.include_router(v1)
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request, exc):
+        return error(exc.status_code, exc.headers)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request, exc):
+        return error(422)
+
+    @app.middleware("http")
+    async def correlate(request: Request, call_next):
+        token = request_id.set(new_request_id())
+        start = monotonic()
+        try:
+            try:
+                response = await call_next(request)
+            except Exception:  # noqa: BLE001 - sanitize unexpected failures at the API boundary
+                response = error(500)
+            response.headers["X-Request-ID"] = request_id.get()
+            event(
+                "request",
+                logging.ERROR if response.status_code >= 500 else logging.INFO,
+                route=getattr(request.scope.get("route"), "path", "unknown"),
+                status=response.status_code,
+                elapsed_ms=round((monotonic() - start) * 1000),
+            )
+            return response
+        finally:
+            request_id.reset(token)
+
+    app.add_middleware(
+        CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET"]
+    )
+    return app

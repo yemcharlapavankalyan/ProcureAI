@@ -37,3 +37,9 @@ Render facts from the validated record, including gaps left, alternatives, costs
 ## Exceptions and scenarios
 
 For “buy the usual rice”, show possible SKUs and request pack size and budget. Block uncertain matches, missing charges and unconfirmed extraction. Distinguish landed cost from cash due when taxes are recoverable. Route exceptions to review and record corrections. Compare scenario totals against frozen inputs. Require fresh validation and review before converting any scenario or proactive alert into a purchase.
+
+## Phase 2 provider boundary
+
+The private HTTPX adapter targets the public [Sarvam v1 chat contract](https://docs.sarvam.ai/api-reference/chat/chat-completions-v1) at https://api.sarvam.ai/v1/chat/completions using [subscription-key authentication](https://docs.sarvam.ai/api-reference/authentication). The [quickstart](https://docs.sarvam.ai/api/getting-started/quickstart) and [official cookbook](https://github.com/sarvamai/sarvam-ai-cookbook) were reviewed. This is a non-streaming text subset. No speech, extraction or agent orchestration is wired.
+
+Use SARVAM_MODEL to select sarvam-105b-conversations or sarvam-105b. Timeouts apply per HTTP operation. At most two configured retries cover connection failures and 429, 502, 503 or 504 without Retry-After. A Retry-After response is returned as a failure for later scheduling. Do not replay read timeouts. Requests may still incur duplicate charges after gateway failures. The smoke script disables retries. Only typed usage counters, status, timings and attempt metadata enter logs.

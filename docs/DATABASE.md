@@ -1,6 +1,10 @@
 # Proposed data model
 
-Conceptual PostgreSQL design only. No schema or migrations exist. Use opaque IDs, UTC timestamps and business-scoped foreign keys. Include business_id in unique keys and references across tenant-owned records to prevent accidental cross-business links.
+Phase 2 provides a synchronous SQLAlchemy engine with psycopg, connection pre-ping, bounded pool waits and a declarative base. Use `with db.sessions.begin() as session` to commit on success and roll back on failure. The app disposes the pool on shutdown. Alembic shares configuration and metadata. See [local commands](../README.md).
+
+## Future procurement schema
+
+No application tables or revisions exist. Use opaque IDs, UTC timestamps and business-scoped foreign keys. Include business_id in unique keys and references across tenant-owned records to prevent accidental cross-business links.
 
 | Records | Key data and constraints |
 | --- | --- |
