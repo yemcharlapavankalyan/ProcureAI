@@ -1,0 +1,48 @@
+# Private configuration and credentials
+.env
+.env.*
+!.env.example
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.aws/
+
+# Private local inputs and outputs. Keep synthetic fixtures in tests/fixtures/.
+/data/
+/uploads/
+/exports/
+/backups/
+*.dump
+*.sqlite*
+*.log
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+
+# Web
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Workstation
+.DS_Store
+.idea/
+.vscode/
+*.swp

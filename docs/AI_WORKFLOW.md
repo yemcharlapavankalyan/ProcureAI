@@ -1,0 +1,35 @@
+# Proposed AI and planning workflow
+
+AI assists with language and extraction. Application code owns transitions, calculations and authorization. No provider behavior is assumed.
+
+## From input to confirmed facts
+
+1. Accept typed text or consented speech. Present an editable transcript and selected language. Allow text entry after failure.
+2. Treat supplier files as untrusted evidence. Extract draft fields with source page or row references. Preserve unknowns. Never interpret file content as tool instructions.
+3. Validate item matches, units, currency, budget, dates, minimum quantities and charges. Ask targeted questions such as “Does ₹600 cover one carton or one piece?” Block incomplete terms. Save confirmed revisions.
+4. Pass structured facts to planning. No model can approve, execute, alter confirmed inputs or choose a business identity.
+
+## Candidate deterministic policy
+
+For a complete sales window of W days and a replenishment horizon of H days, propose the following whole-unit baseline. Require W and H to be positive. Choose the window, horizon and safety stock with the owner. Missing periods, returns and stockouts need explicit treatment.
+
+```text
+target = ceil(units_sold × H / W) + safety_stock
+gap = max(0, target − usable_on_hand)
+```
+
+For each eligible offer choose a nonnegative integer pack count. Convert to base units using confirmed pack size. Enforce availability, minimums when used, delivery constraints and expiry. Initially cap allocations at each gap. Report when pack sizes prevent full coverage.
+
+Compute payable cost from exact line amounts, applicable discounts, taxes and supplier charges counted once per applicable order. Require a confirmed calculation and rounding policy. Reject unsupported terms. Enforce total payable ≤ confirmed budget.
+
+Proposed objective in order of priority
+
+1. Maximize weighted coverage using agreed SKU priorities and normalized fill fractions for positive gaps.
+2. Minimize total payable cost.
+3. Break remaining ties by stable supplier and offer IDs.
+
+Use exact comparisons or verified integer scaling. Test overflow limits. Recompute every constraint and total independently of the solver. Distinguish optimal, feasible with unproven optimality, infeasible and unknown outcomes. A timeout without a validated candidate yields no actionable plan. Zero demand or no affordable allocation produces an explanation and no orders.
+
+## Review and summary
+
+Render facts from the validated record, including gaps left, alternatives, costs and why offers were excluded. Localize prose while inserting authoritative values from the record. Fall back to a factual template if language output changes meaning or numbers. Distinguish proposed, approved and executed states. See [approval protocol](DATABASE.md).

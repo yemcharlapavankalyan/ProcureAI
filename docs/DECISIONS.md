@@ -1,0 +1,20 @@
+# Decision register
+
+**Required** means an owner-specified constraint. **Proposed** means a reversible design recommendation. **Open** means evidence or owner input is needed. Record date, evidence, scope and superseded choices when changing status.
+
+| ID | Status | Decision or question | Reason or next evidence |
+| --- | --- | --- | --- |
+| D01 | Required | Deterministic financial truth and explicit human approval | Prevent unsupported calculations and unintended commitments |
+| D02 | Required | Incremental approval, synthetic demo labels and protected credentials | Preserve scope and data boundaries |
+| D03 | Proposed | Modular monolith backed by one relational database | Simplifies atomic writes. Revisit if workloads require independent scaling. |
+| D04 | Proposed | Immutable plan versions and separate decision and execution commands | Adds a transition but makes stale approval and retry handling explicit |
+| D05 | Proposed | INR, whole units and structured imports first | Reduces ambiguity. Validate against real purchasing practices before locking schemas. |
+| D06 | Open | Python version, HTTP stack and dependency manager | Resolve and test a minimal environment in Phase 2 |
+| D07 | Open | Identity, business roles and data retention | Define owner permissions and privacy boundaries before persistence |
+| D08 | Open | Sales windows, safety stock, returns, inbound orders and reservations | Validate sample cases with owners before demand and execution work |
+| D09 | Open | Tax, rounding, pack conversions, discounts and delivery constraints | Obtain reviewed examples before quote normalization |
+| D10 | Open | Priority weights, partial fulfillment and solver choice | Compare candidate plans against small exhaustive cases and owner preferences |
+| D11 | Open | Languages, provider contracts and orchestration | Verify capability, cost and data handling before integration |
+| D12 | Open | Hackathon eligibility, deadlines and submission terms | Check official material before committing to a submission |
+
+Keep [technology evaluation](TECH_STACK.md) and [roadmap](ROADMAP.md) aligned with accepted changes.

@@ -1,0 +1,29 @@
+# Proposed data model
+
+Conceptual PostgreSQL design only. No schema or migrations exist. Use opaque IDs, UTC timestamps and business-scoped foreign keys. Include business_id in unique keys and references across tenant-owned records to prevent accidental cross-business links.
+
+| Records | Key data and constraints |
+| --- | --- |
+| businesses, users, memberships | Unique business and user pair, role and active state |
+| products, import_batches | Unique SKU per business, base unit, source type, digest, status and revision |
+| stock_snapshots, sales_rows | Product, batch, time or period and quantity. Preserve prior snapshots. Deduplicate sales by stable source identity. |
+| suppliers, quotes, quote_lines | Supplier, revision, validity, currency, source locator, confirmed charges, product, pack conversion, price, minimum and lead time |
+| instructions | Confirmed structured intent, budget, language and revision |
+| plans, plan_versions, allocations | Unique plan and version pair, input revisions, policy and solver metadata, totals and supplier line breakdowns |
+| decisions | One terminal decision per version, actor, time, result and optional reason |
+| purchase_orders, order_lines | Unique business, plan version and supplier tuple. Copy confirmed terms, quantities and amounts for history. |
+| idempotency_records | Unique business, caller, operation and key. Store request digest and resulting resource reference. |
+| audit_events | Actor, entity version, action, timestamp, request ID and outcome. Restrict updates and deletion. |
+
+Use integer paise for final INR amounts and checked integer bounds. Preserve quoted precision with exact decimal values until the rounding rule is agreed. Reject unsupported precision or units. Require positive order quantities and nonnegative costs. Index business-scoped lookups by SKU, quote validity and plan creation time.
+
+## State and transaction protocol
+
+A validated version starts in `pending_review`. It may become `rejected` or `approved`. Only `approved` can become `executed`. Superseded or stale open versions become `invalidated`. Keep calculation inputs and lines immutable. Replanning creates a new version.
+
+1. Authorize the caller and claim a request key in a transaction. Replay a matching committed result after checking access. Reject reuse with different input.
+2. Lock the plan and relevant revision records in a consistent order. Check current version, state, expiry and input revisions. Input writers must coordinate on the same records. A decision writes its actor and event atomically.
+3. For execution, verify recorded approval, recompute constraints and totals, insert all orders and lines, update state and append the audit event. Save the replay reference and commit together.
+4. Roll back on any failure. A lost response can be retried with the same key. A competing key cannot bypass state and uniqueness constraints.
+
+**Open** — Define reservation and inbound order accounting before allowing concurrent plans for the same stock. Per-version uniqueness alone cannot prevent overbuying across plans. Agree retention, deletion, migration recovery and idempotency lifetime before production.

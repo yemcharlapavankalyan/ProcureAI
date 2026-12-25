@@ -1,0 +1,24 @@
+# Verification plan
+
+## Phase 1
+
+Check the requested file inventory, nonempty Markdown titles, relative links, fenced JSON examples and blank environment values. Use Git ignore probes for local configuration, private inputs, build artifacts and tracked examples. Inspect untracked files before committing. No runtime test command exists yet.
+
+## Proposed test layers
+
+| Area | Cases | Expected evidence |
+| --- | --- | --- |
+| Imports and shortages (R1, R4) | Duplicate rows, unknown SKU, missing days, zero sales, fractional demand and failed batch | Row diagnostics, unchanged prior stock on failure and exact gap |
+| Quotes and instructions (R2, R3, R5) | Mixed packs, missing charges, ambiguous speech and expired offer | Source-linked corrections or blocked planning |
+| Planning (R6) | Exact budget, one paise short, shared fees, minimums, ties, no stock gap, overflow and timeouts | Independent recomputation and agreement with exhaustive search on small instances |
+| Decisions and orders (R7–R9) | Rejection, stale version, role revocation, competing requests, failure after first insert and lost response | No unauthorized or partial writes, one set of orders and matching audit records |
+| Languages (R3, R10) | Synthetic multilingual inputs, changed numerals, code-switching and provider outage | Human language review, preserved facts and working manual fallback |
+| Security | Cross-business records, malformed uploads, injected instructions and secret-like dummy markers | Denied access, bounded failure and redacted logs |
+
+Use Pytest if selected. Keep domain tests independent of the HTTP layer. Run transaction and migration tests against isolated PostgreSQL. Use provider doubles by default and report separately any explicitly approved live checks. Test UI keyboard access, small screens and supported scripts.
+
+## End-to-end acceptance
+
+Replay the [synthetic example](PRD.md) through import, quote review, planning and decision. Verify a ₹900 budget yields ₹880 payable and ₹20 remaining. Reject and confirm zero orders. Generate a fresh version, approve and execute twice with the same key. Expect one supplier order and one execution event. Change the quote before executing a separate approved plan and expect a conflict.
+
+Record commands, environment, counts, failures and skipped tests in [progress](PROGRESS.md). Collect latency and accuracy measurements only with documented inputs and reproducible methods.
