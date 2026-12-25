@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import Field, ValidationError, field_validator
+from pydantic import BeforeValidator, Field, ValidationError, field_validator
 from sqlalchemy import String, cast, func, or_, select
 
 from .access import Input, Name, Read, Write
@@ -13,8 +13,18 @@ from .models import Movement, Product, Sale
 from .observability import request_id
 
 router = APIRouter(prefix="/api/v1", tags=["Inventory"])
-Count = Annotated[int, Field(ge=0, le=1000000000)]
-Positive = Annotated[int, Field(gt=0, le=1000000000)]
+
+
+def whole(value):
+    if type(value) is int or (
+        isinstance(value, str) and value.isascii() and value.isdecimal()
+    ):
+        return value
+    raise ValueError("Expected whole units")
+
+
+Count = Annotated[int, Field(ge=0, le=1000000000), BeforeValidator(whole)]
+Positive = Annotated[int, Field(gt=0, le=1000000000), BeforeValidator(whole)]
 Sku = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,49}$")]
 
 
@@ -53,6 +63,13 @@ class Daily(Input):
     sku: Sku
     day: date
     quantity: Count
+
+    @field_validator("day", mode="before")
+    @classmethod
+    def iso_date(cls, value):
+        if isinstance(value, str) and len(value) == 10:
+            return date.fromisoformat(value)
+        raise ValueError("Expected ISO date")
 
     @field_validator("day")
     @classmethod
@@ -239,7 +256,15 @@ def parse_csv(raw, schema, existing):
     return rows, errors
 
 
-@router.post("/imports/{kind}")
+@router.post(
+    "/imports/{kind}",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"text/csv": {"schema": {"type": "string"}}},
+        }
+    },
+)
 def bulk(
     kind: Literal["inventory", "sales"],
     ctx: Write,
@@ -350,3 +375,18 @@ def shortages(
         shortage(p, *totals.get(p.id, (0, 0)), window, horizon)
         for p in ctx.db.scalars(active(ctx).order_by(Product.id))
     ]
+
+
+@router.get("/inventory/{product_id}/sales")
+def sales_history(
+    product_id: int, ctx: Read, limit: Annotated[int, Query(ge=1, le=365)] = 30
+):
+    ctx.get(Product, product_id)
+    return list(
+        ctx.db.scalars(
+            ctx.query(Sale)
+            .where(Sale.product_id == product_id)
+            .order_by(Sale.day.desc())
+            .limit(limit)
+        )
+    )

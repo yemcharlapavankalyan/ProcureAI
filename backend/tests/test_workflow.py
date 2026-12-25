@@ -205,3 +205,104 @@ async def test_documents(api_client):
         assert result.json()["lines"][0]["price"] == "1250.00"
         assert (await c.post(path + "/review", json=quote)).status_code == 409
         assert (await c.get(path)).json()["status"] == "confirmed"
+
+
+async def test_wholesaler(business):
+    from procureai.demo import populate
+
+    c, other = business
+    await populate(c)
+    gaps = {r["sku"]: r for r in (await c.get("/api/v1/shortages")).json()}
+    assert len(gaps) == 6
+    rice = gaps["R25"]
+    assert rice["observed_days"] == 7 and rice["sold"] == 70000
+    assert rice["shortage"] == 30000
+    assert (
+        len((await c.get(f"/api/v1/inventory/{rice['product_id']}/sales")).json()) == 7
+    )
+    assert gaps["B10"]["shortage"] == 16000
+    assert gaps["D5"]["priority"] == "watch"
+    offers = (await c.get(f"/api/v1/inventory/{rice['product_id']}/comparison")).json()
+    assert [o["base_price_per_unit"] for o in offers] == [
+        "0.05000000",
+        "0.05150000",
+        "0.04400000",
+    ]
+    assert [o["eligible"] for o in offers] == [True, True, False]
+    codes = {r["code"] for r in (await c.get("/api/v1/recommendations")).json()}
+    assert {
+        "out_of_stock",
+        "low_stock",
+        "approaching_reorder",
+        "missing_quote",
+        "ambiguous_match",
+        "incomplete_terms",
+        "expired",
+    } <= codes
+    for endpoint in ["inventory", "suppliers", "recommendations", "shortages"]:
+        assert (await c.get("/api/v1/" + endpoint, headers=other)).json() == []
+
+
+async def test_inventory_permissions_and_validation(business):
+    c, other = business
+
+    async def grant(role):
+        r = await c.post("/api/v1/members", json={"name": role, "role": role})
+        return auth(r.json()["token"])
+
+    viewer = await grant("viewer")
+    editor = await grant("editor")
+    url = "/api/v1/inventory"
+    product = {
+        "name": "Dal",
+        "category": "Pulses",
+        "sku": "D5",
+        "unit": "g",
+        "aliases": ["కందిపప్పు"],
+        "on_hand": 10,
+    }
+    assert (await c.post(url, headers=viewer, json=product)).status_code == 403
+    assert (await c.post(url, headers=editor, json=product)).status_code == 201
+    assert (await c.get("/api/v1/audit", headers=editor)).status_code == 403
+    assert (await c.post(url, headers=other, json=product)).status_code == 201
+    assert len((await c.get(url, headers=viewer, params={"q": "కందిపప్పు"})).json()) == 1
+    for change in [
+        {"org_id": 1},
+        {"reserved": 11},
+        {"on_hand": False},
+        {"incoming": -1},
+        {"pack_size": 0},
+    ]:
+        assert (await c.post(url, json={**product, **change})).status_code == 422
+    assert (
+        await batch(c, "sales", "sku,day,quantity\nD5,2999-01-01,1\nD5,2020-01-01,-2")
+    ).status_code == 422
+    assert (await c.post(url, json=product)).status_code == 409
+
+
+async def test_composite_ownership_constraints(api_client):
+    from datetime import date
+
+    from sqlalchemy.exc import IntegrityError
+
+    from procureai.models import Quote, Supplier
+
+    app = create_app(load_settings())
+    async with api_client(app):
+        with app.state.db.sessions.begin() as session:
+            users = [
+                bootstrap(session, "Synthetic " + secrets.token_hex(8), "owner")[0]
+                for _ in range(2)
+            ]
+            supplier = Supplier(org_id=users[0].org_id, name="Synthetic", city="Delhi")
+            session.add(supplier)
+        with pytest.raises(IntegrityError), app.state.db.sessions.begin() as session:
+            session.add(
+                Quote(
+                    org_id=users[1].org_id,
+                    supplier_id=supplier.id,
+                    reference="bad",
+                    issued=date.today(),
+                    valid_until=date.today(),
+                )
+            )

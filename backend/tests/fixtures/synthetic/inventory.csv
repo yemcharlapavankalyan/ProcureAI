@@ -1,0 +1,7 @@
+sku,name,category,unit,pack_size,on_hand,reserved,incoming,reorder,safety,aliases
+R25,Sona Masoori Rice,Grains,g,25000,40000,10000,20000,60000,10000,సోనా మసూరి|Rice
+B10,Basmati Rice,Grains,g,10000,0,0,0,10000,2000,बासमती|Rice
+D5,Toor Dal,Pulses,g,5000,23000,0,0,20000,4000,కందిపప్పు
+O1,Sunflower Oil,Oils,ml,1000,45000,0,0,20000,5000,सूरजमुखी तेल
+S1,Iodised Salt,Staples,g,1000,2000,1000,0,8000,1000,ఉప్పు
+T1,Tea Bags,Beverages,piece,100,500,0,0,100,20,चाय

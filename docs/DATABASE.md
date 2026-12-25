@@ -2,9 +2,20 @@
 
 Phase 2 provides a synchronous SQLAlchemy engine with psycopg, connection pre-ping, bounded pool waits and a declarative base. Use `with db.sessions.begin() as session` to commit on success and roll back on failure. The app disposes the pool on shutdown. Alembic shares configuration and metadata. See [local commands](../README.md).
 
+## Phase 3 tables
+
+| Migration | Relationships and constraints |
+| --- | --- |
+| c7f88cb1d034 | organizations own users and audit. Users have organization-unique names and unique token digests. |
+| f01b1d07c0ab | products hold SKU, category, aliases, packaging and balances. movements reference product and actor. sales are unique per product and day. |
+| 24c3a1cce7b1 | suppliers link to products through supplier_products. quotes are unique by supplier and reference. quote_items hold nullable matches, JSON evidence, NUMERIC prices and rates. |
+| 30e4f12197f8 | documents store private bytes, organization-unique digest, job state, extraction and optional confirmed quote link. |
+
+Each owned table indexes org_id. Composite foreign keys keep supplier, product, quote and document links inside an organization. Row locks serialize stock replacement, match confirmation and document transitions. IDs are integers and access is checked separately. Audit entries are application-written, without tamper-proof storage.
+
 ## Future procurement schema
 
-No application tables or revisions exist. Use opaque IDs, UTC timestamps and business-scoped foreign keys. Include business_id in unique keys and references across tenant-owned records to prevent accidental cross-business links.
+Use opaque IDs, UTC timestamps and business-scoped foreign keys. Include business_id in unique keys and references across tenant-owned records to prevent accidental cross-business links.
 
 | Records | Key data and constraints |
 | --- | --- |

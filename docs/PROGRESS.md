@@ -1,6 +1,6 @@
 # Project progress
 
-**Current milestone** — Phase 2 backend foundation. Phase 3 awaits user approval.
+**Current milestone** — Phase 3 complete. Phase 4 awaits approval.
 
 ## Phase 1 baseline
 
@@ -61,3 +61,12 @@ Phase 3 awaits approval. Start with authorization boundaries, a small versioned 
 - Pre-publication review covered 34 tracked files, local secret comparisons, historical objects and commit metadata. Offline Gitleaks 8.30.1 found no leaks. Normal Git author attribution is retained. Scanning cannot guarantee absence of every sensitive identifier.
 
 Phase 2 verification complete. Phase 3, UI work and event submission remain out of scope.
+
+## Phase 3 · Inventory, suppliers and document intelligence
+
+- Added four reversible revisions ending at 30e4f12197f8. Verified the complete downgrade and upgrade cycle and Alembic metadata check on isolated Docker PostgreSQL 18.4. No changes to the dependency lockfile. No existing user database was used.
+- Access, inventory, supplier and document milestones passed 23, 24, 25 and 30 tests respectively. Final default run passed 28 and skipped eight PostgreSQL cases. The full suite passed 36 in 2.14 seconds. Ruff lint and format checks passed for 28 Python files.
+- The synthetic seeder created six SKUs across five categories, 42 daily sales rows, three suppliers and three quotations with six lines. Includes Telugu and Hindi aliases, expired and ambiguous offers and two separately rendered synthetic PDFs. Seed dates roll with the local server day.
+- R25 recorded 70,000 g sold over seven days. Physical 40,000 minus reserved 10,000 plus inbound 20,000 gives 50,000 g projected. Demand plus safety gives 80,000 g and a 30,000 g gap. Two valid offers at ₹50 and ₹51.50 per kg precede the expired ₹44 offer. This is a base-price comparison.
+- One genuine Sarvam Document AI submission of the synthetic SYN-101 PDF returned 201 in 440 ms. Status and results returned 200 in 148 and 137 ms respectively, excluding the polling delay. The seller, reference, two descriptions and two prices matched. Annotations were present. No credit consumption metric or general accuracy is claimed. Separate mocked API tests verified correction, cross-organization denial and inert handling of hostile text.
+- Remaining risks include operator recovery for interrupted jobs, review of commercial assumptions and production access, retention and upload hardening. Phase 4 requires approval before implementing landed costs, deterministic planning and scenarios.

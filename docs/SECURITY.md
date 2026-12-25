@@ -24,3 +24,9 @@ Before release, select identity and session controls, address CSRF for cookie-ba
 ## Phase 3 local identity
 
 A trusted operator creates an organization and its owner offline. Store the one-time, randomly generated 256-bit bearer token in a password manager. Only its SHA-256 digest is persisted. Owner-issued editor and viewer tokens can be revoked. Never pass tokens in URLs. Use loopback locally and TLS before any remote use. Tokens do not expire automatically. Owner recovery, rotation, rate limits and managed identity remain deployment prerequisites. Authentication determines organization on every request. Ownership cannot be supplied in resource bodies. Application transactions finish before responses are sent.
+
+## Phase 3 document limits
+
+Uploads use a bounded stream, MIME and PDF signature, trailer and cross-reference checks plus rejection of common active or encrypted markers. This is a format screen, not malware detection. The service does not render PDFs, execute embedded content or expose file paths. Keep original files in a trusted viewer for human review. Draft data and source snippets may contain private text. Treat them as inert data, escape them in future UI and never use them for authorization.
+
+Database backups now contain PDFs. Require a retention policy, approved vendor handling, encryption, malware scanning and production role separation before customer rollout. Application scoping does not implement PostgreSQL row-level security. Users within an organization can read draft evidence. Limit membership accordingly.

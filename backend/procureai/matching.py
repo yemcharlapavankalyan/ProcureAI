@@ -45,6 +45,9 @@ def match(line, products, catalog):
         if any(set(words.split()) & set(form.split()) for form in forms):
             partial.add(p.id)
     strong = exact | codes
+    # A code must not silently overrule a conflicting description.
+    if codes and not exact and partial and not partial.issubset(codes):
+        strong |= partial
     candidates = strong or partial
     evidence = {
         "candidates": sorted(candidates),

@@ -22,10 +22,14 @@ async def pdf_body(request: Request):
 class Storage:
     @staticmethod
     def save(ctx, body):
+        trailer = re.search(rb"startxref\s+(\d{1,10})\s+%%EOF\s*\Z", body)
+        if not trailer:
+            raise HTTPException(415)
+        offset = int(trailer[1])
         if not (
             re.match(rb"%PDF-[12]\.\d", body)
             and b"/Root" in body
-            and b"startxref" in body
+            and re.match(rb"(?:xref\b|\d+\s+\d+\s+obj\b)", body[offset : offset + 50])
             and body.rstrip().endswith(b"%%EOF")
         ) or any(
             tag in body
@@ -54,7 +58,18 @@ def view(row):
     }
 
 
-@router.post("", status_code=201)
+@router.post(
+    "",
+    status_code=201,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/pdf": {"schema": {"type": "string", "format": "binary"}}
+            },
+        }
+    },
+)
 def upload(ctx: Write, body: Annotated[bytes, Depends(pdf_body)]):
     return view(Storage.save(ctx, body))
 

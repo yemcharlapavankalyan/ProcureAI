@@ -2,8 +2,10 @@
 
 import argparse
 import hashlib
+import os
 import secrets
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -24,6 +26,16 @@ class Input(BaseModel):
 
 
 Name = Annotated[str, Field(min_length=1, max_length=120, pattern=r"^[^\x00-\x1f]+$")]
+
+
+def save_token(token):
+    directory = Path(__file__).resolve().parents[2] / "secrets"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    path = directory / f"owner-{secrets.token_hex(6)}.token"
+    fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as file:
+        file.write(token)
+    return path
 
 
 def digest(token):
@@ -157,4 +169,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with Database(load_settings()).sessions.begin() as session:
         _, token = bootstrap(session, args.organization, args.username)
-    print(token)
+        destination = save_token(token)
+    print("Private owner credential saved to", destination)

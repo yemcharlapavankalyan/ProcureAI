@@ -1,9 +1,10 @@
 from datetime import date
 from decimal import Decimal
+from fractions import Fraction
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import Field, model_validator
+from pydantic import BeforeValidator, Field, model_validator
 
 from .access import Input, Name, Read, Write
 from .inventory import Count, Positive, Sku, active, item, shortages
@@ -11,8 +12,18 @@ from .matching import convert, match
 from .models import Line, Listing, Quote, Supplier
 
 router = APIRouter(prefix="/api/v1", tags=["Supply"])
-Money = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)]
-Rate = Annotated[Decimal, Field(ge=0, le=100, decimal_places=2)]
+
+
+def exact(value):
+    if isinstance(value, (float, bool)):
+        raise ValueError("Send decimal strings for fractional amounts")  # noqa: TRY004 - Pydantic converts ValueError to a field error
+    return value
+
+
+Money = Annotated[
+    Decimal, Field(ge=0, max_digits=14, decimal_places=2), BeforeValidator(exact)
+]
+Rate = Annotated[Decimal, Field(ge=0, le=100, decimal_places=2), BeforeValidator(exact)]
 
 
 class Profile(Input):
@@ -234,7 +245,11 @@ def compare(product_id: int, ctx: Read):
             }
         )
     return sorted(
-        rows, key=lambda row: (not row["eligible"], Decimal(row["base_price_per_unit"]))
+        rows,
+        key=lambda row: (
+            not row["eligible"],
+            Fraction(row["price"]) / row["pack_units"],
+        ),
     )
 
 

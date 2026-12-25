@@ -2,7 +2,7 @@
 
 ProcureAI is a planned multilingual procurement assistant for Indian small and medium-sized businesses. An owner should be able to ask what to reorder, compare supplier terms, review a plan within budget and approve specific purchases.
 
-**Phase 2 · Local backend foundation.** Health checks, API metadata, PostgreSQL infrastructure and a private Sarvam chat adapter are implemented. The procurement workflow below is the target. No frontend or procurement transactions exist.
+**Phase 3 · Inventory, suppliers and document review.** Import inventory and daily sales, inspect shortages, compare supplier packs, review quotations and check alerts. No frontend, optimizer or purchase execution exists.
 
 ## Run locally
 
@@ -31,7 +31,7 @@ uv run --locked alembic current
 uv run --locked alembic check
 ```
 
-No application revisions exist yet. After adding mapped models, import them in migrations/env.py, run `uv run --locked alembic revision --autogenerate -m "describe change"` and review both directions. Test `uv run --locked alembic downgrade -1` only after applying a reversible revision on a disposable database. From the root, `docker compose down` retains the database volume. Changing the password in .env does not rotate an initialized database.
+Apply the four Phase 3 revisions before using business routes. After adding mapped models, import them in migrations/env.py, run `uv run --locked alembic revision --autogenerate -m "describe change"` and review both directions. Test `uv run --locked alembic downgrade -1` only after applying a reversible revision on a disposable database. From the root, `docker compose down` retains the database volume. Changing the password in .env does not rotate an initialized database.
 
 ## Verify from backend/
 
@@ -46,6 +46,28 @@ RUN_POSTGRES_TESTS=1 uv run --locked pytest -q
 ```
 
 Tests mock all provider traffic. For a separate live check set SARVAM_API_KEY privately in the root .env. Run `SARVAM_MODEL=sarvam-105b uv run --locked python -m procureai.smoke` from backend/. This sends one fixed synthetic prompt, may consume account quota and logs only the validated model, operational metadata and available token counts. Never paste credentials into chat, terminal commands or commits. See [verification results](docs/PROGRESS.md).
+
+## Try the Phase 3 workflow
+
+After running migrations, start the local API and run one of these commands from backend/ against a dedicated development database.
+
+```sh
+# Create the synthetic wholesaler with stock, sales and competing quotes
+uv run --locked python -m procureai.demo
+# Or create a separate empty organization
+uv run --locked python -m procureai.access "Example Business" owner
+```
+
+Use a new organization name for each bootstrap. The demo uses a fixed name, so seed it once. Each command writes a random owner credential to a new mode 0600 file under the ignored secrets/ directory. Import it into your password manager. In local Swagger UI use Authorize and enter the token privately. Never commit credentials or paste them into requests as query parameters.
+
+1. Read /api/v1/me and /api/v1/inventory. Find R25 in the [synthetic catalog](backend/tests/fixtures/synthetic/inventory.csv).
+2. Inspect /api/v1/shortages. With the default window on seed day the rice shortage is 30,000 g.
+3. Use the product ID at /api/v1/inventory/{product_id}/comparison. Two eligible packs cost ₹50 and ₹51.50 per kg before charges. Review expired and incomplete alternatives at /api/v1/recommendations.
+4. Try the [first](backend/tests/fixtures/synthetic/SYN-101.pdf) or [second](backend/tests/fixtures/synthetic/SYN-202.pdf) synthetic PDF in the [review workflow](docs/API_SPEC.md). The seed uses rolling dates, independent of the fixed PDF dates. Use a fresh organization for manual PDF entry to avoid duplicate quote references.
+
+Document AI is opt-in. Only enable DOCUMENT_AI_ENABLED for approved documents. A separate live verification command, `uv run --locked python -m procureai.document_smoke`, sends the fixed SYN-101 PDF to Sarvam using available account quota regardless of the HTTP feature flag. Do not use customer documents for testing.
+
+Phase 3 verification passed all 36 PostgreSQL-enabled tests. The live Document AI check matched the supplier, quote reference, both descriptions and both prices, and returned source annotations. [Verification details](docs/PROGRESS.md)
 
 ## Phase 2 verification
 

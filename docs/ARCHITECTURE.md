@@ -45,3 +45,11 @@ A single release couples module deployments and shares process capacity. Revisit
 ## MVP refinements
 
 After validated imports, compute suggestions in-process. Matching resolves SKUs and exact conversions before pricing. Simulation runs the same planner on frozen inputs with overrides and cannot invoke execution. Distinguish business exceptions requiring correction from retryable infrastructure failures. Separate redacted operational traces from durable audit history.
+
+## Phase 3 implementation
+
+The FastAPI application composes access, inventory, supply and document routers around one database. The access dependency authenticates a hashed credential, derives the organization and opens a function-scoped transaction. Context.query and Context.get centralize scoped reads. Composite constraints defend against mixed-organization references.
+
+Inventory keeps movements with the updated balance. Sales aggregates drive a deterministic shortage function. Matching maps pack units and normalized aliases without provider calls. Recommendations are current read-time projections, with no notification scheduler. Comparisons sort exact price ratios and display rounded unit prices separately.
+
+The document storage adapter keeps small PDFs in PostgreSQL. Only explicit owner actions may contact Sarvam. A short transaction claims work before network I/O and a separate transaction saves the result. Review writes the corrected quotation, link and audit record together. This avoids an external queue for the MVP.

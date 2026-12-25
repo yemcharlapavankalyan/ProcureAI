@@ -30,3 +30,9 @@ Record commands, environment, counts, failures and skipped tests in [progress](P
 ## Additional acceptance cases
 
 R11–R12 require confirmed carton conversions, blocked ambiguous matches and exact freight reconciliation. For R13 lower the sample budget to ₹850. Expect eight units from A for ₹820, two uncovered and no baseline changes. For R14–R15 replay an import twice, expect one alert, simulate a timeout and verify sanitized attempt history and corrective actions.
+
+## Phase 3 verification
+
+Migrate a dedicated Compose database before enabling RUN_POSTGRES_TESTS. Tests create randomized synthetic organizations and persist test rows. Never target a shared production database. The suite checks scope isolation through HTTP and direct FK violations, revoked keys, stock constraints, movement deltas, aliases, CSV rollback, daily sales, shortages, expired prices, review gates and private file handling.
+
+Run the fixed PDF smoke test separately only when approved. Compare the reported supplier, reference, line count, descriptions and price flags against [SYN-101](../backend/tests/fixtures/synthetic/SYN-101.pdf). This is one extraction sample, not a reliability benchmark. No customer data is required.

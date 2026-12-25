@@ -53,3 +53,38 @@ def test_document_provider_failure(settings):
     )
     with pytest.raises(ExtractionError, match="http_403"):
         adapter.submit(b"fixture")
+
+
+def test_private_owner_file(monkeypatch, tmp_path):
+    from procureai import access
+
+    monkeypatch.setattr(
+        access, "__file__", str(tmp_path / "backend/procureai/access.py")
+    )
+    path = access.save_token("synthetic")
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert path.read_text() == "synthetic"
+
+
+def test_mismatch_requires_review():
+    from procureai.matching import match
+
+    products = [
+        SimpleNamespace(id=i, sku=str(i), unit="g", name=name, aliases=[])
+        for i, name in enumerate(["Toor Dal", "Sona Rice"], 1)
+    ]
+    line = SimpleNamespace(size=Decimal(1), unit="kg", sku="1", description="Sona Rice")
+    assert match(line, products, {})[0] is None
+    line.description = "Toor Dal"
+    line.unit = "l"
+    assert match(line, products, {})[0] is None
+
+
+def test_prices_are_exact():
+    from pydantic import ValidationError
+
+    from procureai.supply import Offer
+
+    for invalid in [1.11, "1.234", "0", "-15", True]:
+        with pytest.raises(ValidationError):
+            Offer(description="Rice", unit="kg", size="1", price=invalid)
