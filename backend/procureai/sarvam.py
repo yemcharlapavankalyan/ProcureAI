@@ -18,6 +18,8 @@ class Message(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    # Send an explicit null only for calls that opt out of reasoning.
+    reasoning_effort: Literal["medium"] | None = "medium"
     messages: list[Message] = Field(min_length=1, max_length=16)
     max_tokens: int = Field(default=256, ge=1, le=1024)
 
@@ -39,6 +41,7 @@ class Usage(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    model: str = Field(min_length=1, repr=False)
     choices: list[Choice] = Field(min_length=1)
     usage: Usage | None = None
 
@@ -77,14 +80,18 @@ class SarvamClient:
                         headers={"api-subscription-key": key.get_secret_value()},
                         json={
                             "model": self.settings.sarvam_model,
-                            **request.model_dump(),
+                            **request.model_dump(exclude_defaults=True),
+                            "max_tokens": request.max_tokens,
                         },
                     )
                     status = response.status_code
                     if status == 200:
                         result = ChatResponse.model_validate_json(response.content)
+                        if result.model != self.settings.sarvam_model:
+                            raise SarvamError("model_mismatch", status)
                         event(
                             "sarvam",
+                            model=result.model,
                             attempt=attempt + 1,
                             outcome="ok",
                             elapsed_ms=round((monotonic() - start) * 1000),

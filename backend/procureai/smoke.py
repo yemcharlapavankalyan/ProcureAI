@@ -1,8 +1,21 @@
 """One synthetic request. No input files, CLI prompts or model output."""
 
+import re
+
 from .config import load_settings
 from .observability import configure_logging, new_request_id, request_id
 from .sarvam import ChatRequest, Message, SarvamClient, SarvamError
+
+
+def asks_pack_size(content: str) -> bool:
+    """Narrow synthetic check, not a general procurement evaluator."""
+    return "?" in content and bool(
+        re.search(
+            r"\b(pack|carton|weight|kg|kilograms?|quantity|size|units?)\b",
+            content,
+            re.IGNORECASE,
+        )
+    )
 
 
 def main():
@@ -17,15 +30,18 @@ def main():
             )
         ],
         max_tokens=128,
+        reasoning_effort=None,
     )
     try:
-        SarvamClient(settings).complete(request)
+        result = SarvamClient(settings).complete(request)
     except SarvamError as exc:
         raise SystemExit(
             f"Smoke test incomplete: {exc.code} (HTTP {exc.status or 'none'})"
         ) from None
+    if not asks_pack_size(result.choices[0].message.content):
+        raise SystemExit("Smoke check inconclusive: expected a pack-size question.")
     print(
-        "Received a validated chat completion. Procurement accuracy was not evaluated."
+        "Validated model and synthetic pack-size question. No purchase action available."
     )
 
 

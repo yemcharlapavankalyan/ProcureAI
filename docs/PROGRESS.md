@@ -38,7 +38,7 @@ No application tests existed in Phase 1. The arithmetic checks validate the exam
 
 Phase 1 approved. Expanded MVP acceptance criteria, separated secondary and future capabilities and revised phase gates. Phase 2 authorized.
 
-## Phase 2 · 2026-12-25
+## Phase 2 initial checks · 2026-12-25
 
 Local checkpoints 4d04b9b and d1a6b5d preserve Phases 1 and 1.1. Backend modules, Compose, Alembic, environment template, lockfile and tests are described in the [README](../README.md). No deployment or remote.
 
@@ -47,6 +47,17 @@ Local checkpoints 4d04b9b and d1a6b5d preserve Phases 1 and 1.1. Backend modules
 - Default PostgreSQL port 5432 accepted an unsandboxed readiness probe. Integration tests used a separate local PostgreSQL 18.4 cluster with a private Unix socket. Verified SELECT 1, transaction rollback and successful Alembic upgrade head, current and check with no application revisions. Test server stopped.
 - Uvicorn loopback probes returned 200 with request IDs for /health/live, /health/ready, /api/v1/info, /docs and /openapi.json. Tests also verify sanitized 503 failures.
 - Pytest default run passed 18 with one PostgreSQL skip. RUN_POSTGRES_TESTS=1 passed all 19. Provider requests were mocked. Switched from deprecated TestClient HTTPX fallback to ASGITransport. Ruff check and format verification passed for 13 Python files.
-- Official Sarvam chat contract reviewed. Smoke script reported missing_key without making an HTTP request. Genuine verification pending local credentials.
+- Official Sarvam chat contract reviewed. Smoke script reported missing_key without making an HTTP request. Live verification was pending at that point.
 
 Phase 3 awaits approval. Start with authorization boundaries, a small versioned stock and sales import, supplier evidence and reviewed document matches. Confirm units, returns and duplicate rules before calculating shortages.
+
+## Phase 2 follow-up verification · 2026-12-25
+
+- The ignored local key was configured. Used a one-command model override to select sarvam-105b. The configured conversations default remains unchanged.
+- The first HTTP 200 response failed validation. A diagnostic call with reasoning enabled exhausted 768 completion tokens and returned null content (39 prompt, 807 total). The smoke script now explicitly disables reasoning for this short question, checks the returned model and tests for a pack-related question without printing the answer.
+- Live HTTP 200 on the corrected request. Confirmed sarvam-105b, 471 ms client-observed latency, 43 prompt tokens, 56 completion tokens and 99 total. These counts describe the successful call only. Usage for the first failed validation was not captured. This is a narrow synthetic smoke check.
+- Docker Engine 29.10.1 ran Compose PostgreSQL 18.4 with a fresh disposable volume. The service became healthy, reported its version and passed Alembic upgrade head and check. Removed the temporary container, network and volume.
+- Default Pytest run passed 21 with one intentional skip. With RUN_POSTGRES_TESTS=1 all 22 passed in 1.42 seconds. Provider tests use mocks. Ruff check and format --check passed for 13 files.
+- Pre-publication review covered 34 tracked files, local secret comparisons, historical objects and commit metadata. Offline Gitleaks 8.30.1 found no leaks. Normal Git author attribution is retained. Scanning cannot guarantee absence of every sensitive identifier.
+
+Phase 2 verification complete. Phase 3, UI work and event submission remain out of scope.

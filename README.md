@@ -45,7 +45,13 @@ uv run --locked ruff format .
 RUN_POSTGRES_TESTS=1 uv run --locked pytest -q
 ```
 
-Tests mock all provider traffic. For a separate live check set SARVAM_API_KEY privately in the root .env. Run `uv run --locked python -m procureai.smoke` from backend/. This sends one fixed synthetic prompt, may consume account quota and prints only status and available usage metadata. Never paste credentials into chat, terminal commands or commits. See [verification results](docs/PROGRESS.md).
+Tests mock all provider traffic. For a separate live check set SARVAM_API_KEY privately in the root .env. Run `SARVAM_MODEL=sarvam-105b uv run --locked python -m procureai.smoke` from backend/. This sends one fixed synthetic prompt, may consume account quota and logs only the validated model, operational metadata and available token counts. Never paste credentials into chat, terminal commands or commits. See [verification results](docs/PROGRESS.md).
+
+## Phase 2 verification
+
+A genuine Sarvam 105B request for a synthetic rice purchase passed the model and pack-size question checks in 471 ms (43 prompt tokens, 56 completion tokens). This single observation does not measure general accuracy or typical latency. The smoke request disables reasoning to keep the short answer within its output limit.
+
+Docker Compose PostgreSQL 18.4 passed migrations and the integration suite. All 22 tests passed with mocked provider traffic. Ruff lint and formatting checks passed. See [the verification log](docs/PROGRESS.md) for scope and limitations.
 
 ## A purchase from start to finish
 
