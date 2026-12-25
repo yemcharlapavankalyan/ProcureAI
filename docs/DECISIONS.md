@@ -32,3 +32,9 @@ Keep [technology evaluation](TECH_STACK.md) and [roadmap](ROADMAP.md) aligned wi
 - D18 · Selected. Boot without database credentials for local diagnostics. Fail readiness closed. Use an isolated PostgreSQL cluster for integration tests and loopback-only Compose for development. Keep production database role and TLS policies open.
 - D19 · Selected. Use HTTPX directly for the narrow [documented chat subset](AI_WORKFLOW.md). Validate the response and never expose a generic proxy. Live access and broader language quality need separate evidence.
 - D20 · Deferred. Add business persistence, permissions and services only alongside real workflows. No frontend implementation before UI/UX approval.
+
+## Phase 3
+
+- D21 · One local user belongs to one organization. Owner-only provisioning and revocation keep access small. Product data uses organization-qualified keys.
+- D22 · Count integral pieces, grams or millilitres. Stock updates replace a snapshot and record movement deltas. Reserved units cannot exceed physical stock. Count confirmed inbound once and assume it arrives inside the horizon. Archived SKUs stay unique.
+- D23 · Record daily net nonnegative sales, including explicit zero days. For a complete window ending today, round horizon demand up once. Target the larger of reorder level and demand plus safety. Missing days suppress demand estimation and leave only the reorder or safety floor. This baseline ignores seasonality, lost sales, returns, partial days and delayed shipments.
