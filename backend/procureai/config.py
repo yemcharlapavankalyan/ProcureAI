@@ -13,6 +13,9 @@ class Settings(BaseSettings):
         extra="ignore",
         hide_input_in_errors=True,
     )
+    agent_enabled: bool = False
+    saaras_model: SecretStr = SecretStr("saaras:v4")
+    bulbul_model: SecretStr = SecretStr("bulbul:v4-flash")
     document_ai_enabled: bool = False
     app_env: Literal["development", "test", "production"] = "development"
     log_level: Literal["INFO", "WARNING", "ERROR"] = "INFO"

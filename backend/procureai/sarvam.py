@@ -59,6 +59,7 @@ class SarvamClient:
     ):
         self.settings = settings
         self.transport = transport
+        self.attempts = 0
 
     def complete(self, request: ChatRequest) -> ChatResponse:
         key = self.settings.sarvam_api_key
@@ -71,6 +72,7 @@ class SarvamClient:
             follow_redirects=False,
         ) as client:
             for attempt in range(self.settings.sarvam_retries + 1):
+                self.attempts = attempt + 1
                 start = monotonic()
                 status = None
                 retry = False
