@@ -38,3 +38,6 @@ Keep [technology evaluation](TECH_STACK.md) and [roadmap](ROADMAP.md) aligned wi
 - D21 · One local user belongs to one organization. Owner-only provisioning and revocation keep access small. Product data uses organization-qualified keys.
 - D22 · Count integral pieces, grams or millilitres. Stock updates replace a snapshot and record movement deltas. Reserved units cannot exceed physical stock. Count confirmed inbound once and assume it arrives inside the horizon. Archived SKUs stay unique.
 - D23 · Record daily net nonnegative sales, including explicit zero days. For a complete window ending today, round horizon demand up once. Target the larger of reorder level and demand plus safety. Missing days suppress demand estimation and leave only the reorder or safety floor. This baseline ignores seasonality, lost sales, returns, partial days and delayed shipments.
+
+- D24 · Compare supplier INR prices per normalized base unit before charges, with GST and discount percentage, freight per quote, minimum and availability in packs. Sort eligible offers first. No final landed-cost or procurement optimization yet.
+- D25 · Exact unambiguous codes, normalized names and aliases may match when units agree. Conflicting codes, unknown codes and partial descriptions stay unassigned until a user confirms. No language model is authorized to select a product.

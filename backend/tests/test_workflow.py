@@ -87,3 +87,58 @@ async def test_inventory(business):
     assert (await c.get(path + "/movements")).json()[0]["delta"] == -8
     assert (await c.delete(path)).status_code == 200
     assert (await c.get(path)).status_code == 404
+
+
+async def test_quotes(business):
+    c, other = business
+    await batch(
+        c,
+        "inventory",
+        "sku,name,category,unit,on_hand,aliases\nR,Rice,Grain,g,0,బియ్యం\nS,Rice,Grain,g,0,Other\n",
+    )
+    pid = (await c.get("/api/v1/inventory")).json()[0]["id"]
+    sid = (
+        await c.post(
+            "/api/v1/suppliers", json={"name": "Synthetic Foods", "city": "Pune"}
+        )
+    ).json()["id"]
+    listing = f"/api/v1/suppliers/{sid}/catalog"
+    assert (
+        await c.post(listing, json={"code": "WH", "product_id": pid})
+    ).status_code == 201
+    line = {"unit": "kg", "size": "1.5", "description": "Rice", "price": "120.50"}
+    payload = {
+        "supplier_id": sid,
+        "issued": "2020-01-01",
+        "valid_until": "2020-02-01",
+        "reference": "Q1",
+        "lines": [
+            line,
+            {**line, "description": "బియ్యం"},
+            {**line, "sku": "WH", "description": "White", "price": "99.99"},
+        ],
+    }
+    assert (
+        await c.post("/api/v1/quotes", json=payload, headers=other)
+    ).status_code == 404
+    q = (await c.post("/api/v1/quotes", json=payload)).json()
+    first, alias, code = q["lines"]
+    assert first["product_id"] is None and len(first["match"]["candidates"]) == 2
+    assert alias["product_id"] == pid == code["product_id"]
+    actions = {r["code"] for r in (await c.get("/api/v1/recommendations")).json()}
+    assert {
+        "ambiguous_match",
+        "missing_quote",
+        "incomplete_terms",
+        "expired",
+        "out_of_stock",
+    } <= actions
+    path = f"/api/v1/quote-items/{first['id']}/confirm"
+    assert (
+        await c.post(path, json={"product_id": pid}, headers=other)
+    ).status_code == 404
+    assert (await c.post(path, json={"product_id": pid})).status_code == 200
+    rows = (await c.get(f"/api/v1/inventory/{pid}/comparison")).json()
+    assert len(rows) == 3 and rows[0]["pack_units"] == 1500
+    assert rows[0]["price"] == "99.99" and not rows[0]["eligible"]
+    assert (await c.post("/api/v1/quotes", json=payload)).status_code == 409

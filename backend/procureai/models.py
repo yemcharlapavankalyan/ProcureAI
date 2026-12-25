@@ -1,12 +1,14 @@
 """Database constraints protect organization boundaries even on direct writes."""
 
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     JSON,
     CheckConstraint,
     ForeignKey,
     ForeignKeyConstraint,
+    Numeric,
     UniqueConstraint,
     func,
 )
@@ -96,4 +98,68 @@ class Sale(Owned, Base):
         link("product_id", "products"),
         UniqueConstraint("org_id", "product_id", "day"),
         CheckConstraint("quantity>=0"),
+    )
+
+
+class Supplier(Owned, Base):
+    __tablename__ = "suppliers"
+    name: Mapped[str]
+    city: Mapped[str]
+    __table_args__ = (
+        UniqueConstraint("org_id", "id"),
+        UniqueConstraint("org_id", "name"),
+    )
+
+
+class Listing(Owned, Base):
+    __tablename__ = "supplier_products"
+    supplier_id: Mapped[int]
+    product_id: Mapped[int]
+    code: Mapped[str]
+    __table_args__ = (
+        link("supplier_id", "suppliers"),
+        link("product_id", "products"),
+        UniqueConstraint("org_id", "supplier_id", "code"),
+        UniqueConstraint("org_id", "supplier_id", "product_id"),
+    )
+
+
+class Quote(Owned, Base):
+    __tablename__ = "quotes"
+    supplier_id: Mapped[int]
+    reference: Mapped[str]
+    issued: Mapped[date]
+    valid_until: Mapped[date]
+    freight: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    terms: Mapped[str | None]
+    __table_args__ = (
+        link("supplier_id", "suppliers"),
+        UniqueConstraint("org_id", "id"),
+        UniqueConstraint("org_id", "supplier_id", "reference"),
+        CheckConstraint("valid_until>=issued AND freight>=0"),
+    )
+
+
+class Line(Owned, Base):
+    __tablename__ = "quote_items"
+    quote_id: Mapped[int]
+    product_id: Mapped[int | None]
+    description: Mapped[str]
+    sku: Mapped[str | None]
+    unit: Mapped[str]
+    size: Mapped[Decimal] = mapped_column(Numeric(12, 3))
+    price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    available: Mapped[int | None]
+    moq: Mapped[int | None]
+    lead_days: Mapped[int | None]
+    gst: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    discount: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    evidence: Mapped[dict] = mapped_column(JSON)
+    __table_args__ = (
+        link("quote_id", "quotes"),
+        link("product_id", "products"),
+        CheckConstraint(
+            "price>0 AND size>0 AND available>=0 AND moq>0 AND lead_days>=0 AND gst BETWEEN 0 AND 100 AND discount BETWEEN 0 AND 100"
+        ),
+        UniqueConstraint("org_id", "quote_id", "description", "size", "unit"),
     )

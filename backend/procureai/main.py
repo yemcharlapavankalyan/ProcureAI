@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
-from . import access, inventory
+from . import access, inventory, supply
 from .config import Settings, load_settings
 from .database import Database
 from .observability import configure_logging, event, new_request_id, request_id
@@ -62,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(v1)
     app.include_router(access.router)
     app.include_router(inventory.router)
+    app.include_router(supply.router)
 
     @app.exception_handler(IntegrityError)
     async def conflict(request, exc):
