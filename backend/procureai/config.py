@@ -13,6 +13,7 @@ class Settings(BaseSettings):
         extra="ignore",
         hide_input_in_errors=True,
     )
+    document_ai_enabled: bool = False
     app_env: Literal["development", "test", "production"] = "development"
     log_level: Literal["INFO", "WARNING", "ERROR"] = "INFO"
     cors_origins: list[str] = Field(default_factory=list)

@@ -163,3 +163,19 @@ class Line(Owned, Base):
         ),
         UniqueConstraint("org_id", "quote_id", "description", "size", "unit"),
     )
+
+
+class Document(Owned, Base):
+    __tablename__ = "documents"
+    checksum: Mapped[str]
+    content: Mapped[bytes] = mapped_column(deferred=True)
+    status: Mapped[str] = mapped_column(default="uploaded")
+    job: Mapped[str | None]
+    extraction: Mapped[dict | None] = mapped_column(JSON)
+    failure: Mapped[str | None]
+    quote_id: Mapped[int | None]
+    __table_args__ = (
+        link("quote_id", "quotes"),
+        UniqueConstraint("org_id", "checksum"),
+        CheckConstraint("octet_length(content) BETWEEN 1 AND 5000000"),
+    )

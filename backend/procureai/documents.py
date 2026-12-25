@@ -1,0 +1,113 @@
+"""Private byte storage and explicit owner-triggered extraction."""
+
+import re
+from hashlib import sha256
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from .access import Context, Owner, Read, Write
+from .document_ai import ExtractionError
+from .inventory import bounded
+from .models import Document
+from .supply import Quotation, create_quote
+
+router = APIRouter(prefix="/api/v1/documents", tags=["Quotation evidence"])
+
+
+async def pdf_body(request: Request):
+    return await bounded(request, "application/pdf", 5_000_000)
+
+
+class Storage:
+    @staticmethod
+    def save(ctx, body):
+        if not (
+            re.match(rb"%PDF-[12]\.\d", body)
+            and b"/Root" in body
+            and b"startxref" in body
+            and body.rstrip().endswith(b"%%EOF")
+        ) or any(
+            tag in body
+            for tag in (b"/JavaScript", b"/Launch", b"/EmbeddedFile", b"/Encrypt")
+        ):
+            raise HTTPException(415)
+        row = Document(org_id=ctx.org, checksum=sha256(body).hexdigest(), content=body)
+        ctx.db.add(row)
+        ctx.db.flush()
+        ctx.record("document.uploaded", row.id)
+        return row
+
+    @staticmethod
+    def read(ctx, pk):
+        return ctx.get(Document, pk).content
+
+
+def view(row):
+    return {
+        "id": row.id,
+        "status": row.status,
+        "sha256": row.checksum,
+        "draft": row.extraction,
+        "failure": row.failure,
+        "quote_id": row.quote_id,
+    }
+
+
+@router.post("", status_code=201)
+def upload(ctx: Write, body: Annotated[bytes, Depends(pdf_body)]):
+    return view(Storage.save(ctx, body))
+
+
+@router.get("/{pk}")
+def status(pk: int, ctx: Read):
+    return view(ctx.get(Document, pk))
+
+
+@router.post("/{pk}/extract")
+def advance(pk: int, request: Request, ctx: Owner):
+    client = request.app.state.extractor
+    if client is None:
+        raise HTTPException(403)
+    row = ctx.get(Document, pk, True)
+    if row.status not in ("uploaded", "pending"):
+        raise HTTPException(409)
+    job = row.job
+    pdf = None if job else Storage.read(ctx, pk)
+    row.status = "processing"
+    ctx.record("document.poll" if job else "document.submit", pk)
+    # Persist the claim before remote I/O. Never automatically replay a paid POST.
+    ctx.db.commit()
+    result = None
+    failure = None
+    try:
+        if job:
+            result = client.poll(job)
+        else:
+            job = client.submit(pdf)
+    except ExtractionError as exc:
+        failure = str(exc)
+    with request.app.state.db.sessions.begin() as session:
+        current = Context(session, ctx.user)
+        row = current.get(Document, pk, True)
+        if row.status != "processing":
+            raise HTTPException(409)
+        row.job = job
+        row.failure = failure
+        row.status = "failed" if failure else "review" if result else "pending"
+        if result:
+            row.extraction = result.model_dump(mode="json")
+        current.record("document." + row.status, pk)
+        return view(row)
+
+
+@router.post("/{pk}/review")
+def review(pk: int, data: Quotation, ctx: Write):
+    row = ctx.get(Document, pk, True)
+    if row.status not in {"review", "failed", "uploaded"}:
+        raise HTTPException(409)
+    quote = create_quote(data, ctx)
+    row.quote_id = quote["id"]
+    row.status = "confirmed"
+    ctx.record("document.confirmed", pk)
+    return quote

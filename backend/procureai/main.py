@@ -9,9 +9,10 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
-from . import access, inventory, supply
+from . import access, documents, inventory, supply
 from .config import Settings, load_settings
 from .database import Database
+from .document_ai import DocumentAI
 from .observability import configure_logging, event, new_request_id, request_id
 from .routes import ErrorDetail, ErrorResponse, health, v1
 
@@ -43,6 +44,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app):
+        app.state.extractor = (
+            DocumentAI(settings) if settings.document_ai_enabled else None
+        )
         app.state.db = Database(settings) if settings.postgres_password else None
         try:
             yield
@@ -63,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(access.router)
     app.include_router(inventory.router)
     app.include_router(supply.router)
+    app.include_router(documents.router)
 
     @app.exception_handler(IntegrityError)
     async def conflict(request, exc):
