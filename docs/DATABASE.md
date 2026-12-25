@@ -46,3 +46,14 @@ A validated version starts in `pending_review`. It may become `rejected` or `app
 ## Additional proposed records
 
 Match reviews link source line, candidate SKU, rational conversion and actor. Cost components retain charge basis and rounding adjustments. Scenarios reference baseline version and overrides without approval state. Deduplicate suggestions by business, stock revision and SKU. Exceptions retain entity revision, blocking code, resolution actor and time. AI attempts retain operation, request ID, configuration reference, latency, attempt number, outcome and optional token counts. Exclude raw prompts.
+
+## Phase 4 proposals
+
+Migration e85cd97d4239 adds nullable gst_inclusive, handling and minimum_order columns to quotes, plus an organization-qualified quote item key. Existing quotes are never backfilled with guessed fees.
+
+- procurement_requests stores organization, actor, hashed replay key and original parameters.
+- plans stores one insert-only version per generation under its request, including input evidence, solver configuration, result, allocated costs and independent checks.
+- plan_items records validated pack quantities and composite references to product, supplier, quote line and plan.
+- scenarios references the original plan and stores separate overrides, inputs, results and comparisons. All four tables are organization-scoped. Requests, plans and scenarios have creation timestamps.
+
+The API provides no update or delete path for these records. This is application immutability, not protection against privileged database changes. Downgrade discards Phase 4 records and the three new quote fields. Test it only on disposable databases.

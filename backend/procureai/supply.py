@@ -61,6 +61,9 @@ class Quotation(Input):
     valid_until: date
     freight: Money | None = None
     terms: Name | None = None
+    gst_inclusive: bool | None = Field(None, strict=True)
+    handling: Money | None = None
+    minimum_order: Money | None = None
     lines: list[Offer] = Field(min_length=1, max_length=100)
 
     @model_validator(mode="after")
@@ -132,6 +135,9 @@ def quote_view(quote_id: int, ctx: Read):
         "valid_until": q.valid_until,
         "freight": str(q.freight) if q.freight is not None else None,
         "terms": q.terms,
+        "gst_inclusive": q.gst_inclusive,
+        "handling": str(q.handling) if q.handling is not None else None,
+        "minimum_order": str(q.minimum_order) if q.minimum_order is not None else None,
         "lines": [
             line_view(row)
             for row in ctx.db.scalars(
@@ -236,6 +242,11 @@ def compare(product_id: int, ctx: Read):
                 "supplier": s.name,
                 "valid_until": q.valid_until,
                 "terms": q.terms,
+                "gst_inclusive": q.gst_inclusive,
+                "handling": str(q.handling) if q.handling is not None else None,
+                "minimum_order": str(q.minimum_order)
+                if q.minimum_order is not None
+                else None,
                 "freight": str(q.freight) if q.freight is not None else None,
                 "issues": flags,
                 "eligible": not flags,

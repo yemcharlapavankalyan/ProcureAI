@@ -132,11 +132,17 @@ class Quote(Owned, Base):
     valid_until: Mapped[date]
     freight: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     terms: Mapped[str | None]
+    gst_inclusive: Mapped[bool | None]
+    handling: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    minimum_order: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     __table_args__ = (
         link("supplier_id", "suppliers"),
         UniqueConstraint("org_id", "id"),
         UniqueConstraint("org_id", "supplier_id", "reference"),
         CheckConstraint("valid_until>=issued AND freight>=0"),
+        CheckConstraint(
+            "handling>=0 AND minimum_order>=0", name="quote_fees_nonnegative"
+        ),
     )
 
 
@@ -156,6 +162,7 @@ class Line(Owned, Base):
     discount: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     evidence: Mapped[dict] = mapped_column(JSON)
     __table_args__ = (
+        UniqueConstraint("org_id", "id"),
         link("quote_id", "quotes"),
         link("product_id", "products"),
         CheckConstraint(
@@ -178,4 +185,66 @@ class Document(Owned, Base):
         link("quote_id", "quotes"),
         UniqueConstraint("org_id", "checksum"),
         CheckConstraint("octet_length(content) BETWEEN 1 AND 5000000"),
+    )
+
+
+class ProposalRecord(Owned):
+    actor: Mapped[int]
+    key: Mapped[str]
+    created: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ProcurementRequest(ProposalRecord, Base):
+    __tablename__ = "procurement_requests"
+    parameters: Mapped[dict] = mapped_column(JSON)
+    __table_args__ = (
+        link("actor", "users"),
+        UniqueConstraint("org_id", "id"),
+        UniqueConstraint("org_id", "actor", "key"),
+    )
+
+
+class Plan(ProposalRecord, Base):
+    __tablename__ = "plans"
+    request_id: Mapped[int]
+    version: Mapped[int]
+    snapshot: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)
+    __table_args__ = (
+        link("actor", "users"),
+        link("request_id", "procurement_requests"),
+        UniqueConstraint("org_id", "id"),
+        UniqueConstraint("org_id", "request_id", "version"),
+        UniqueConstraint("org_id", "request_id", "actor", "key"),
+    )
+
+
+class PlanItem(Owned, Base):
+    __tablename__ = "plan_items"
+    plan_id: Mapped[int]
+    line_id: Mapped[int]
+    product_id: Mapped[int]
+    supplier_id: Mapped[int]
+    packs: Mapped[int]
+    __table_args__ = (
+        link("plan_id", "plans"),
+        link("line_id", "quote_items"),
+        link("product_id", "products"),
+        link("supplier_id", "suppliers"),
+        UniqueConstraint("org_id", "plan_id", "line_id"),
+        CheckConstraint("packs>0"),
+    )
+
+
+class Scenario(ProposalRecord, Base):
+    __tablename__ = "scenarios"
+    plan_id: Mapped[int]
+    overrides: Mapped[dict] = mapped_column(JSON)
+    snapshot: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)
+    comparison: Mapped[dict] = mapped_column(JSON)
+    __table_args__ = (
+        link("actor", "users"),
+        link("plan_id", "plans"),
+        UniqueConstraint("org_id", "plan_id", "actor", "key"),
     )

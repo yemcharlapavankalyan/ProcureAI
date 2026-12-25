@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
-from . import access, documents, inventory, supply
+from . import access, documents, inventory, proposals, supply
 from .config import Settings, load_settings
 from .database import Database
 from .document_ai import DocumentAI
@@ -67,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(access.router)
     app.include_router(inventory.router)
     app.include_router(supply.router)
+    app.include_router(proposals.router)
     app.include_router(documents.router)
 
     @app.exception_handler(IntegrityError)
@@ -111,6 +112,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
     return app

@@ -42,6 +42,9 @@ def offers():
         "issued": str(today - timedelta(days=3)),
         "valid_until": str(today + timedelta(days=20)),
         "terms": "Net 15",
+        "gst_inclusive": False,
+        "handling": "0",
+        "minimum_order": "0",
     }
     rice = "Sona Masoori Rice"
     return [

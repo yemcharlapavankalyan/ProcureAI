@@ -19,19 +19,6 @@ def auth(token):
     return {"Authorization": "Bearer " + token}
 
 
-@pytest.fixture
-async def business(api_client):
-    app = create_app(load_settings())
-    async with api_client(app) as client:
-        with app.state.db.sessions.begin() as session:
-            tokens = [
-                bootstrap(session, "Synthetic " + secrets.token_hex(8), "owner")[1]
-                for _ in range(2)
-            ]
-        client.headers.update(auth(tokens[0]))
-        yield client, auth(tokens[1])
-
-
 async def test_roles(business):
     c, other = business
     assert (await c.get("/api/v1/me", headers=auth("invalid"))).status_code == 401

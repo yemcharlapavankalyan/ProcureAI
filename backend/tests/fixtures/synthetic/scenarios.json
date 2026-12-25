@@ -1,0 +1,11 @@
+[
+ {"label":"Tight budget","changes":{"budget_paise":292374},"status":"infeasible","cost":0},
+ {"label":"Exactly affordable","changes":{"budget_paise":292375},"status":"optimal","cost":292375},
+ {"label":"Exclude coastal supplier","changes":{"blocked":["coastal"]},"status":"optimal","cost":297500},
+ {"label":"Supplier price increase","changes":{"prices":{"coastal_line":60000}},"status":"optimal","cost":297500},
+ {"label":"Minimum order conflict","changes":{"minimums":{"coastal_quote":400000}},"status":"optimal","cost":297500},
+ {"label":"Lower freight","changes":{"freight":{"deccan_quote":0}},"status":"optimal","cost":262500},
+ {"label":"No surplus permitted","changes":{"excess_pct":0},"status":"infeasible","cost":0},
+ {"label":"Shortage increase","changes":{"requirements":{"rice":60000},"budget_paise":500000},"status":"optimal","cost":346450},
+ {"label":"Earlier delivery","changes":{"deadline":"today"},"status":"infeasible","cost":0}
+]

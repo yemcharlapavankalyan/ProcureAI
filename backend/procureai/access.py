@@ -110,6 +110,10 @@ Read = Annotated[Context, Depends(authenticated, scope="function")]
 def writer(ctx: Read):
     if ctx.user.role == "viewer":
         raise HTTPException(403)
+    # Serialize organization writes while taking and publishing planning snapshots.
+    ctx.db.scalar(
+        select(Organization.id).where(Organization.id == ctx.org).with_for_update()
+    )
     return ctx
 
 

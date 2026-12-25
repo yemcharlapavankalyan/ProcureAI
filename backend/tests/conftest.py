@@ -32,3 +32,24 @@ def api_client():
             yield session
 
     return client
+
+
+@pytest.fixture
+async def business(api_client):
+    import secrets
+
+    from test_workflow import auth
+
+    from procureai.access import bootstrap
+    from procureai.config import load_settings
+    from procureai.main import create_app
+
+    app = create_app(load_settings())
+    async with api_client(app) as client:
+        with app.state.db.sessions.begin() as session:
+            tokens = [
+                bootstrap(session, "Synthetic " + secrets.token_hex(8), "owner")[1]
+                for _ in range(2)
+            ]
+        client.headers.update(auth(tokens[0]))
+        yield client, auth(tokens[1])
