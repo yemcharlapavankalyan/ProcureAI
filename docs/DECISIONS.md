@@ -58,3 +58,10 @@ Keep [technology evaluation](TECH_STACK.md) and [roadmap](ROADMAP.md) aligned wi
 - D33 · Store application checkpoints at node boundaries. Resume only the latest failed or stale turn with matching input, up to two resumptions. Use stable per-tool keys across attempts. This trades extra database writes for recovery after a committed proposal.
 - D34 · Require exact source numbers and catalog resolution. An ambiguous supplier or product pauses the graph. A named planning supplier restricts eligibility to that supplier. Soft preferences and currency conversion remain unsupported. Explicit quantities represent net purchases, with calculated gaps retained separately.
 - D35 · Constrain 105B explanations to a permutation of verified sentences. This limits prose variety and makes changed amounts, omitted caveats and extra claims detectable. Keep supplier names and detailed local evidence outside the generation prompt.
+
+## Phase 6
+
+- D36 · One review per immutable plan. Any newer version of that request supersedes an unexecuted review. Review validity ends at the server calendar day's end because capture includes the planning date. Confirm business timezone before deployment.
+- D37 · Approval reserves nothing. Execution takes the organization write lock, verifies the approval digest, recaptures all planning inputs and independently validates the selected bill. This favors correctness over parallel writes within one organization. A budget applies to its proposal. No shared treasury balance is managed.
+- D38 · Preserve external incoming as an operator-maintained field and track internal commitments separately. Consume availability per quote line even after delivery. A replacement quote needs a new plan. Partial receipts are irreversible in this phase.
+- D39 · Store successful command responses for actor-scoped retries. A unique review and supplier pair protects issuance across keys. Use savepoints for handled transaction failures. No network calls occur during execution.

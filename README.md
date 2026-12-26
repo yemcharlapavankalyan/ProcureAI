@@ -2,7 +2,9 @@
 
 ProcureAI is a planned multilingual procurement assistant for Indian small and medium-sized businesses. An owner should be able to ask what to reorder, compare supplier terms, review a plan within budget and approve specific purchases.
 
-**Phase 5 · Multilingual procurement assistant.** Ask about stock and supplier offers, clarify requirements, generate a costed proposal or simulate a different budget. The authenticated backend stops at human review. There is no frontend, approval or order execution.
+**Phase 6 · Human approval and internal purchase orders.** Editors and owners can submit validated proposals. Only owners can approve, reject, issue, cancel and receive orders. The assistant can explain status. No supplier dispatch, payments or frontend are included.
+
+After migrating the database, follow the [human procurement API](docs/API_SPEC.md#phase-6-human-procurement). Review the exact version and full commercial evidence before issuing. Orders add incoming commitments. Record actual deliveries in normalized units. Imported incoming stock must exclude these orders. See [accounting rules](docs/DATABASE.md#phase-6-accounting) and [verification](docs/PROGRESS.md#phase-6-verification).
 
 The agent is opt-in. After database setup, configure AGENT_ENABLED=true and SARVAM_API_KEY in the ignored local .env only with permission to send instructions and audio to Sarvam. Restart the server. The core inventory and planning endpoints work independently. See the [agent API](docs/API_SPEC.md#phase-5-agent), [workflow](docs/AI_WORKFLOW.md) and [measured results](docs/PROGRESS.md#phase-5-verification).
 

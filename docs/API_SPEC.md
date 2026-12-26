@@ -46,7 +46,7 @@ Replace supplier_id with a local supplier. Submit decimal strings for fractional
 
 ## Implemented Phase 4 routes
 
-All use /api/v1 and an authenticated organization. Editors and owners can calculate and generate. Viewers have read access. For every persisted POST send Idempotency-Key with 8–80 letters, digits, underscores or hyphens. The server hashes keys scoped to actor, organization, operation and parent. Replays return the existing record. Changed payloads with the same key return 409. A new generation key produces a new version. The API has no order-creation or approval route.
+All use /api/v1 and an authenticated organization. Editors and owners can calculate and generate. Viewers have read access. For every persisted POST send Idempotency-Key with 8–80 letters, digits, underscores or hyphens. The server hashes keys scoped to actor, organization, operation and parent. Replays return the existing record. Changed payloads with the same key return 409. A new generation key produces a new version. See the separate Phase 6 routes below for approval and fulfillment.
 
 | Method and path | Input or result |
 | --- | --- |
@@ -154,3 +154,23 @@ All paths below start with `/api/v1/agent` and require the existing bearer token
 Inspect run status even on HTTP 200. Values are running, failed, clarification or completed. A completed simulation can be infeasible. The response includes review_only, issue, source, language, summary, local details and structured evidence. An unsupported command has no executable route. Check conversation pending before choosing the next endpoint. Wrong turn type returns 409, more than 50 turns returns 429, unavailable provider factory returns 503. Speech failure returns 502. Supported locales are en-IN, te-IN, hi-IN, ta-IN and kn-IN.
 
 Planning parameters also accept net_requirements keyed by selected product ID in normalized units and blocked_suppliers as supplier IDs from the captured offers. Omission preserves calculated shortages and the original snapshot format.
+
+## Phase 6 human procurement
+
+Prefix all paths with /api/v1 and send an organization bearer token. All POST requests require an Idempotency-Key of 8–80 ASCII letters, digits, underscores or hyphens. Choose a unique key per human action. Repeating the same request replays the original response. Reusing its key for different input returns 409. GET returns current state. Numeric IDs below are synthetic.
+
+| Method | Path | Input and result |
+| --- | --- | --- |
+| POST | /plans/{id}/submit | Editor or owner sends `{"version":1}`. Returns review ID and fingerprint. |
+| GET | /approvals | Filter by plan_id or status, including pending. Returns review history with optional decision. |
+| POST | /approvals/{id}/approve | Owner sends `{}` or `{"comment":"Budget checked"}`. |
+| POST | /approvals/{id}/reject | Owner sends `{"reason":"Surplus too large"}`. |
+| POST | /approvals/{id}/execute | Owner issues internal orders with no body. Returns review and orders. A different key for an executed review returns existing orders. |
+| GET | /approvals/{id} | Review, owner decision and execution evidence. Use plan_id to retrieve the immutable plan. |
+| GET | /purchase-orders | Filter by supplier_id or status issued, partial, received or cancelled. |
+| GET | /purchase-orders/{id} | Frozen bill, order number, approval link, dates and line balances. |
+| POST | /purchase-orders/{id}/cancel | Owner cancels an issued order with no body. |
+| POST | /purchase-orders/{id}/receipts | Owner sends `{"lines":[{"line_id":12,"units":10000}]}`. Use quote line IDs and normalized g, ml or piece counts. Up to 32 distinct lines. |
+| GET | /procurement-audit | Owner reads correlated events. Optional correlation filter. |
+
+Lists use descending IDs with exclusive before cursor and up to 50 rows, or 100 audit events. All roles can read organization orders and review history. Amounts are integer paise. Review statuses are pending, approved, rejected, expired, stale and executed. Access errors use 401, 403 or 404. Invalid payloads return 422. For 409 inspect the message and refresh state. For a transaction failure or interrupted response retry with the original key. Submission, decision and execution are separate calls.

@@ -69,3 +69,20 @@ The existing FastAPI monolith adds proposals.py for HTTP and persistence, planni
 FastAPI agent.py authenticates and claims each turn. workflow.py uses a local LangGraph supervisor with typed state and a 14-step ceiling. It routes validation, optional transcription, interpretation, resolution, dispatch, optimization, independent verification, explanation or clarification, then review. A completed node writes the next node and validated working state to PostgreSQL. No graph worker, external tracing service or second state store is required.
 
 agent_tools.py rechecks active organization membership and role in a fresh transaction per call. The server maps actions to inventory search, product detail, shortage, sales history, supplier search, quote comparison and retrieval, document evidence, recommendations, cost, request creation, proposal generation, proposal retrieval, validation, simulation, simulation comparison and capability listing. Reference resolution is a separate internal step. Planning delegates to the existing exact solver through evaluate and a separate validator. A run-derived key protects business writes across checkpoint gaps. Provider charges cannot be made atomic with local writes.
+
+## Phase 6 state machines
+
+The orders router validates human requests and responses. Lifecycle services use the existing session, organization lock, capture function and independent validator. The plan remains immutable. The review tracks authorization separately from fulfillment.
+
+| From | Actor and precondition | Result |
+| --- | --- | --- |
+| Draft plan | Editor or owner submits latest validated selection and exact version | Pending review |
+| Pending | Owner checks the current version and approves or rejects with reason | Approved or rejected |
+| Pending or approved | Date rolls over or the version, inputs or integrity check changes | Expired or stale |
+| Approved | Owner executes after fresh snapshot and independent validation | Executed review and one issued order per supplier |
+| Issued | Owner cancels before any receipt | Cancelled |
+| Issued or partial | Owner receives positive outstanding units | Partial or received |
+
+Rejected, stale and expired reviews require a new proposal. Cancelling an order never reopens a review. Executed plans retain their authorization history even as inventory changes. Invalid commands fail without applying fulfillment changes. Reads compute current validity. A refused command persists newly detected expiry or staleness and audits it. No background expiration job runs.
+
+Writer serialization covers all organization mutations, including generation and inventory changes. A command savepoint covers decision or fulfillment, related movements, audit events and replay evidence. The outer transaction retains attempt and failure events on handled rollbacks. A lost database connection can roll back even the attempt log. Retry using the same key.

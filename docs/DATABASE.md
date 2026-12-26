@@ -41,7 +41,7 @@ A validated version starts in `pending_review`. It may become `rejected` or `app
 3. For execution, verify recorded approval, recompute constraints and totals, insert all orders and lines, update state and append the audit event. Save the replay reference and commit together.
 4. Roll back on any failure. A lost response can be retried with the same key. A competing key cannot bypass state and uniqueness constraints.
 
-**Open** — Define reservation and inbound order accounting before allowing concurrent plans for the same stock. Per-version uniqueness alone cannot prevent overbuying across plans. Agree retention, deletion, migration recovery and idempotency lifetime before production.
+Phase 6 tracks internally committed quantities separately from imported incoming stock. Agree retention, deletion, migration recovery and idempotency lifetime before production.
 
 ## Additional proposed records
 
@@ -61,3 +61,13 @@ The API provides no update or delete path for these records. This is application
 ## Phase 5 persistence
 
 Revision e23a0c486acf follows e85cd97d4239. Conversations hold creator, response language, pending intent and active run. Agent runs hold a hashed key, request fingerprint, checkpoint, response evidence, provider metrics, status, retries, error and optional deferred WAV. Conversation messages are unique by organization, run and role. Agent tools record name, status and latency. Composite foreign keys scope links to the organization. Completion replaces the working checkpoint with step names and saves the two messages atomically. Downgrade drops these four tables and their data. Preserve required records before rollback.
+
+## Phase 6 accounting
+
+Migration 3dfd6f754045 follows e23a0c486acf. Reviews bind one organization and plan to its request, version, policy, selected suppliers, quantities, landed paise and SHA-256 digest of the full plan identity, snapshot and result. One decision per review stores the matching digest, outcome, owner, timestamp and note. A PostgreSQL trigger rejects decision updates and deletes. Orders link back through the review. Unique supplier per review and unique order number prevent duplicate issuance. Each order stores its frozen supplier bill and expected date based on longest selected lead time. Order lines reference quote lines and products. Procurement commands store actor-scoped hashed keys, command fingerprints and successful responses. Audit rows add correlation and state changes.
+
+- Available = on hand − reserved. Projected = available + externally reported incoming + outstanding internal commitments. Exclude internal orders from imports. Import reconciliation remains an operator responsibility.
+- Issuing increases product committed units and allocated quote packs. Allocation counts both outstanding and delivered packs against that specific quotation. Availability across different quotes is independent.
+- Receipt transfers normalized units from committed to on hand. Projected inventory stays constant. Database checks bound received units by ordered units and prevent negative commitments. Physical adjustments still use the existing inventory correction workflow.
+- Cancellation before receipt releases the entire outstanding quantity and quote allocation. Outstanding is zero for cancelled lines. Original quantities and bills stay visible.
+- Downgrade removes Phase 6 history, commitments and allocation counters. Use only on disposable data or after backup and reconciliation of open orders. Physical receipts already posted are not reversed.

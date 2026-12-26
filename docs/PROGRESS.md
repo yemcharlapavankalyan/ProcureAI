@@ -1,6 +1,6 @@
 # Project progress
 
-**Current milestone** — Phase 5 complete locally. Phase 6 awaits approval.
+**Current milestone** — Phase 6 complete locally. Phase 7 awaits approval.
 
 ## Phase 1 baseline
 
@@ -113,3 +113,15 @@ Development runs exposed malformed slots, invented quantity, incorrect language,
 Saaras v4 detected the expected language in all six round trips. Bulbul v4-flash generated six short samples and five validated proposal WAVs in separate checks. Authenticated generation and retrieval succeeded in all five languages. Text review covered script, amounts and review caveats. No human listening panel, native-speaker fluency assessment, real accents, noisy audio or production latency evaluation. WAV files stay outside Git.
 
 Next, seek separate Phase 6 approval for human decisions bound to immutable proposal versions, freshness checks, transactional idempotent orders and concurrency and audit tests.
+
+## Phase 6 verification
+
+Published the three approved Phase 5 commits through a5036fb after confidentiality checks. Git fetch returned zero divergence. Anonymous Git access verified the same public main hash. Phase 6 remains local.
+
+- Implemented reviews, owner decisions, immutable approval evidence, freshness checks, internal orders, incoming commitments, cancellation, receipts, audit events and three read-only agent capabilities. No dependency change.
+- Docker Engine 29.10.1 with isolated PostgreSQL 18.4 passed upgrade, downgrade and re-upgrade of 3dfd6f754045. Alembic found no drift. Locked sync, Ruff lint and formatting across 56 Python files passed. Default suite passed 87 with 43 conditional skips in 2.07 seconds. PostgreSQL suite passed all 130 in 9.76 seconds using simulated provider responses.
+- PostgreSQL tests passed for simultaneous approval and execution, conflicting proposals, excess and concurrent receipts, supplier splitting, release on cancellation, cross-organization denial, modified inputs, expiry and append-only decision enforcement. A forced interruption after flushing commitments rolled back the order and inventory. Same-key retry succeeded once.
+- Separate genuine sarvam-105b Telugu workflow passed in 6.34 seconds. Intent took 2,132 ms and 645 tokens. Explanation took 2,997 ms and 224 tokens. No retries. The test verified three offers, a 30 kg shortage, an independently validated ₹2,923.75 proposal, separate synthetic owner approval and internal issuance, a 50 kg commitment, zero remaining shortage, full receipt and eight audit events. On hand rose from 40 to 90 kg. Three execution prompts were blocked. This single controlled run used a synthetic owner test driver and no supplier communication.
+- Next proposed milestone is Phase 7 integration, security and evaluation. Prioritize production identity, inventory reconciliation, multi-tenant load tests, recovery drills and broader multilingual checks. Await approval.
+
+Final security checks found zero configured credential matches in history and 83 tracked files. Gitleaks reported no leaks in history and staged content. Local Markdown link checks passed. Scanning cannot exclude every confidential value.
