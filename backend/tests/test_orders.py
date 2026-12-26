@@ -275,3 +275,32 @@ async def test_receipt_race(seeded):
     )
     assert sorted(r.status_code for r in pair) == [200, 409]
     assert (await rice(c))["committed"] == 20000
+
+
+async def test_append_only_and_allocations(seeded):
+    from sqlalchemy import update
+    from sqlalchemy.exc import DBAPIError
+
+    from procureai.models import Decision
+
+    c, _, params, _ = seeded
+    url, _p = await ready(c, params)
+    db = Database(load_settings())
+    with pytest.raises(DBAPIError, match="append only"), db.sessions.begin() as session:
+        session.execute(
+            update(Decision)
+            .where(Decision.review_id == int(url.split("/")[-1]))
+            .values(outcome="rejected", note="tamper")
+        )
+    order = (await post(c, url + "/execute", "issue"))["orders"][0]
+    line = order["lines"][0]
+
+    def remaining():
+        with db.sessions.begin() as session:
+            row = session.get(Line, line["line_id"])
+            return row.available - row.allocated
+
+    assert remaining() == 80
+    await post(c, P + f"/{order['id']}/cancel", "release")
+    assert remaining() == 85
+    db.engine.dispose()

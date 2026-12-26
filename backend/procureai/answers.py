@@ -112,6 +112,25 @@ def explain(api, lang, action, data):
     if lang not in LANGUAGES:
         raise ValueError("unknown language")
     labels = LABELS[lang]
+    if action in {"plan_status", "approval_help", "order_status"}:
+        guidance = {
+            "en-IN": "Only an authenticated owner can authorize spending. Review the exact version and approve separately. Regenerate stale or expired plans.",
+            "te-IN": "ఖర్చుకు యజమాని అనుమతి అవసరం. ప్రణాళిక సంస్కరణను పరిశీలించి విడిగా ఆమోదించండి. గడువు ముగిసిన లేదా మారిన ప్రణాళికను మళ్లీ తయారు చేయండి.",
+            "hi-IN": "खर्च के लिए मालिक की अनुमति चाहिए। सही संस्करण जाँचकर अलग से स्वीकृति दें। बदली या समाप्त योजना दोबारा बनाएँ।",
+            "ta-IN": "செலவுக்கு உரிமையாளரின் ஒப்புதல் தேவை. சரியான பதிப்பைச் சரிபார்த்து தனியாக ஒப்புதல் அளிக்கவும். காலாவதியான திட்டத்தை மீண்டும் உருவாக்கவும்.",
+            "kn-IN": "ವೆಚ್ಚಕ್ಕೆ ಮಾಲೀಕರ ಅನುಮತಿ ಅಗತ್ಯ. ಸರಿಯಾದ ಆವೃತ್ತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ ಪ್ರತ್ಯೇಕವಾಗಿ ಅನುಮೋದಿಸಿ. ಅವಧಿ ಮುಗಿದ ಯೋಜನೆಯನ್ನು ಮತ್ತೆ ರಚಿಸಿ.",
+        }
+        if action == "order_status":
+            return (
+                f"{data['number']} · {data['status']} · {labels[1]} {rupees(data['bill']['landed'])}.",
+                "template",
+            )
+        prefix = (
+            f"#{data['plan_id']} v{data['version']} · {data['status']}. "
+            if action == "plan_status"
+            else ""
+        )
+        return prefix + guidance[lang], "template"
     if action in {"plan", "explain", "simulate"}:
         result = data["result"]
         check = result["validation"]

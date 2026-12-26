@@ -215,6 +215,8 @@ def command(ctx, key, action, pk, body, fn):
             status = life.effective(ctx, row, ctx.get(Plan, row.plan_id))
             if status != row.status:
                 life.transition(ctx, row, status)
+        if action == "submit" and str(exc).startswith("Stale proposal"):
+            life.audit(ctx, "plan.stale", pk, version=body.version)
         life.audit(ctx, action + ".refused", pk, reason=str(exc))
         return failure(str(exc))
     except HTTPException:

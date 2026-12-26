@@ -83,7 +83,15 @@ def effective(ctx, review, plan):
         return review.status
     if date.today() > review.expires:
         return "expired"
-    if review.fingerprint != binding(plan) or not current(ctx, plan):
+    if (
+        review.fingerprint != binding(plan)
+        or review.version != plan.version
+        or review.request_id != plan.request_id
+        or review.policy != plan.snapshot["policy"]
+        or review.selection != plan.result["selection"]
+        or review.total != plan.result["bill"]["totals"]["landed"]
+        or not current(ctx, plan)
+    ):
         return "stale"
     return review.status
 
@@ -109,7 +117,6 @@ def submit(ctx, plan_id, version):
             "Only validated proposals with selected offers can be submitted."
         )
     if version != plan.version or not current(ctx, plan):
-        audit(ctx, "plan.stale", plan.id, version=version)
         raise Conflict("Stale proposal. Regenerate and review the new version.")
     review = Review(
         org_id=ctx.org,
@@ -144,7 +151,6 @@ def require(ctx, review, status):
     plan = ctx.get(Plan, review.plan_id, True)
     actual = effective(ctx, review, plan)
     if actual != status:
-        transition(ctx, review, actual)
         raise Conflict("Proposal " + actual + ". Regenerate and obtain fresh approval.")
     return plan
 

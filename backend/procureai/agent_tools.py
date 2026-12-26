@@ -17,6 +17,9 @@ from .models import Supplier, ToolCall, User
 from .planning import Changes, Parameters
 
 TOOLS = {
+    "plan_status": "read_review",
+    "order_status": "read_order",
+    "approval_help": "approval_guidance",
     "inventory": "search_inventory",
     "detail": "product_details",
     "shortages": "detect_shortages",
@@ -49,7 +52,16 @@ def resolve(ctx, i: Intent):
         raise Clarify("conflict")
     if (
         i.action
-        in {"quote", "document", "explain", "validation", "simulate", "comparison"}
+        in {
+            "plan_status",
+            "order_status",
+            "quote",
+            "document",
+            "explain",
+            "validation",
+            "simulate",
+            "comparison",
+        }
         and not i.reference
     ):
         raise Clarify("reference")
@@ -220,6 +232,29 @@ class Registry:
         key = digest(f"agent:{self.org}:{self.actor}:{self.run_id}:{tool}")
         if tool == "resolve_references":
             return resolve(ctx, i)
+        if tool == "approval_guidance":
+            return {"owner_required": True, "agent_authority": False}
+        if tool == "read_review":
+            from .lifecycle import current, effective
+            from .models import Plan, Review
+
+            plan = ctx.get(Plan, i.reference)
+            review = ctx.db.scalar(ctx.query(Review).where(Review.plan_id == plan.id))
+            status = (
+                effective(ctx, review, plan)
+                if review
+                else ("draft" if current(ctx, plan) else "stale")
+            )
+            return {
+                "plan_id": plan.id,
+                "version": plan.version,
+                "status": status,
+                "approval_id": review.id if review else None,
+            }
+        if tool == "read_order":
+            from .orders import order
+
+            return order(i.reference, ctx)
         if tool == "create_request":
             return proposals.create_request(Parameters(**args), ctx, key)
         if tool == "generate_proposal":
