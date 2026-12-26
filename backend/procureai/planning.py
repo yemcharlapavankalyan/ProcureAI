@@ -77,7 +77,7 @@ def commercial_offer(line, q):
         pack,
         unit,
         scaled(line.price),
-        line.available,
+        line.available - (line.allocated or 0) if line.available is not None else None,
         line.moq,
         line.lead_days,
         q.issued.isoformat(),

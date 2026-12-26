@@ -172,7 +172,7 @@ def replace(product_id: int, data: Item, ctx: Write):
 @router.delete("/inventory/{product_id}")
 def archive(product_id: int, ctx: Write):
     row = item(ctx, product_id, True)
-    if row.on_hand or row.incoming or row.reserved:
+    if row.committed or row.on_hand or row.incoming or row.reserved:
         raise HTTPException(409)
     row.active = False
     ctx.record("inventory.archived", row.id)
@@ -319,7 +319,8 @@ def bulk(
 
 def shortage(product, days, total, window, horizon):
     available = product.on_hand - product.reserved
-    projected = available + product.incoming
+    committed = getattr(product, "committed", 0) or 0
+    projected = available + product.incoming + committed
     demand = (total * horizon + window - 1) // window if days == window else None
     target = max(product.reorder, (demand or 0) + product.safety)
     gap = max(0, target - projected)
@@ -338,6 +339,7 @@ def shortage(product, days, total, window, horizon):
         "unit": product.unit,
         "available": available,
         "incoming": product.incoming,
+        **({"committed": committed} if committed else {}),
         "projected": projected,
         "reorder": product.reorder,
         "safety": product.safety,
@@ -363,9 +365,11 @@ def shortages(
 
 
 def shortage_rows(ctx, window, horizon, ids=None):
+    from sqlalchemy.orm import undefer
+
     today = date.today()
     sales_filter = Sale.product_id.in_(ids) if ids is not None else True
-    products = active(ctx)
+    products = active(ctx).options(undefer(Product.committed))
     if ids is not None:
         products = products.where(Product.id.in_(ids))
     totals = {

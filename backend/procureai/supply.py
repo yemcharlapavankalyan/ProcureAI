@@ -116,6 +116,9 @@ def line_view(line):
     data = Offer.model_validate(line, from_attributes=True).model_dump(mode="json")
     return {
         **data,
+        "remaining_packs": line.available - line.allocated
+        if line.available is not None
+        else None,
         "id": line.id,
         "product_id": line.product_id,
         "base_unit": base,
@@ -208,7 +211,7 @@ def issues(q, line):
         ]
     ):
         flags.append("incomplete_terms")
-    if line.available is not None and line.available < (line.moq or 1):
+    if line.available is not None and line.available - line.allocated < (line.moq or 1):
         flags.append("below_moq")
     if line.product_id is None:
         flags.append("ambiguous_match")

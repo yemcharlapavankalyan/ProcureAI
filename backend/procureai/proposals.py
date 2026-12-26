@@ -96,7 +96,7 @@ def stale(ctx, snapshot):
     try:
         return capture(ctx, Parameters(**snapshot["parameters"])) != snapshot
     except HTTPException as exc:
-        if exc.status_code in (404, 413):
+        if exc.status_code in (404, 413, 422):
             return True
         raise
 
