@@ -47,12 +47,14 @@ class Providers:
         self.settings = settings
         self.transport = transport
         self.metrics = []
+        self.meter = None
 
     def chat(self, purpose, system, text):
         client = SarvamClient(
             self.settings.model_copy(update={"sarvam_model": "sarvam-105b"}),
             self.transport,
         )
+        client.meter = self.meter
         start = monotonic()
         usage = {}
         outcome = "failed"
@@ -84,7 +86,15 @@ class Providers:
                 }
             )
 
-    def _post(self, name, path, **kwargs):
+    def _post(self, name, path, audio_ms=0, **kwargs):
+        if (
+            self.settings.providers_disabled
+            or self.settings.demo_mode
+            or name in self.settings.disabled_providers
+        ):
+            from .limits import Restricted
+
+            raise Restricted(name)
         key = self.settings.sarvam_api_key
         if not key:
             raise SarvamError("missing_key")
@@ -97,6 +107,8 @@ class Providers:
                 trust_env=False,
             ) as client:
                 for attempt in range(self.settings.sarvam_retries + 1):
+                    if self.meter:
+                        self.stamp = self.meter.reserve(name, audio_ms=audio_ms)
                     metric["retries"] = attempt
                     try:
                         response = client.post(
@@ -127,6 +139,8 @@ class Providers:
                                     }
                                     and type(v) in (float, int)
                                 }
+                            if self.meter and metric.get("usage"):
+                                self.meter.measured(self.stamp, metric["usage"])
                             metric["outcome"] = "ok"
                             return data
                         if (
@@ -157,6 +171,7 @@ class Providers:
         data = self._post(
             "saaras",
             "/speech-to-text",
+            audio_ms=duration,
             files={"file": ("instruction.wav", raw, "audio/wav")},
             data={
                 "language_code": "unknown",
@@ -176,6 +191,7 @@ class Providers:
         data = self._post(
             "bulbul",
             "/text-to-speech",
+            audio_ms=30000,
             json={
                 "model": self.settings.bulbul_model.get_secret_value(),
                 "text": text,
@@ -186,6 +202,8 @@ class Providers:
         try:
             raw = base64.b64decode(data["audios"][0], validate=True)
             self.metrics[-1]["output_ms"] = check_audio(raw)
+            if self.meter:
+                self.meter.measured(self.stamp, output_ms=self.metrics[-1]["output_ms"])
             return raw
         except (ValueError, KeyError, IndexError, TypeError):
             raise SarvamError("invalid_audio") from None

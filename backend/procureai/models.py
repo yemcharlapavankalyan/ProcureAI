@@ -7,11 +7,13 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Numeric,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -22,6 +24,7 @@ class Organization(Base):
     __tablename__ = "organizations"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(unique=True)
+    demo_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Owned:
@@ -34,6 +37,12 @@ class User(Owned, Base):
     name: Mapped[str]
     role: Mapped[str]
     digest: Mapped[str] = mapped_column(unique=True)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now() + interval '7 days'")
+    )
+    last_seen: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
     active: Mapped[bool] = mapped_column(default=True)
     __table_args__ = (
         UniqueConstraint("org_id", "name"),
@@ -409,3 +418,19 @@ class Command(ProposalRecord, Base):
         link("actor", "users"),
         UniqueConstraint("org_id", "actor", "key"),
     )
+
+
+class UsageBucket(Base):
+    __tablename__ = "usage_buckets"
+    scope: Mapped[str] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(primary_key=True)
+    bucket: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    amount: Mapped[int] = mapped_column(BigInteger)
+    cleanup: Mapped[int] = mapped_column(BigInteger, index=True)
+
+
+class RequestLease(Base):
+    __tablename__ = "request_leases"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    org_id: Mapped[int] = mapped_column(index=True)
+    expires: Mapped[int] = mapped_column(BigInteger, index=True)

@@ -89,13 +89,25 @@ class ExtractionError(Exception):
 
 class DocumentAI:
     def __init__(self, settings, transport=None):
+        self.disabled = (
+            settings.providers_disabled
+            or settings.demo_mode
+            or "document" in settings.disabled_providers
+        )
+        self.meter = None
         self.key = settings.sarvam_api_key
         self.timeout = settings.sarvam_timeout_seconds
         self.transport = transport
 
     def call(self, method, path, **kwargs):
+        if self.disabled:
+            from .limits import Restricted
+
+            raise Restricted("document")
         if not self.key:
             raise ExtractionError("not_configured")
+        if self.meter:
+            self.meter.reserve("document", submit=method == "POST")
         start = monotonic()
         try:
             with httpx.Client(

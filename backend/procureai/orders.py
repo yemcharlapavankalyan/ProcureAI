@@ -166,6 +166,13 @@ def failure(message, status=409):
 
 
 def command(ctx, key, action, pk, body, fn):
+    if (
+        ctx.db.info["settings"].demo_mode
+        and action in {"approve", "reject"}
+        and (getattr(body, "comment", None) or getattr(body, "reason", None))
+        not in {None, "Synthetic review"}
+    ):
+        raise HTTPException(422)
     if ctx.user.role == "viewer" or (action != "submit" and ctx.user.role != "owner"):
         life.audit(ctx, "authorization.denied", pk, operation=action)
         return failure(

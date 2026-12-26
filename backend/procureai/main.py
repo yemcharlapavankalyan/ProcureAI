@@ -23,6 +23,7 @@ from .config import Settings, load_settings
 from .database import Database
 from .document_ai import DocumentAI
 from .language import Providers
+from .limits import Restricted
 from .observability import configure_logging, event, new_request_id, request_id
 from .routes import ErrorDetail, ErrorResponse, health, v1
 from .safeguards import BodyLimit
@@ -58,18 +59,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app):
+        app.state.settings = settings
+        app.state.control = (
+            Database(settings.model_copy(update={"postgres_pool_size": 3}))
+            if settings.postgres_password
+            else None
+        )
         app.state.agent_factory = (
             (lambda: Providers(settings)) if settings.agent_enabled else None
         )
         app.state.extractor = (
             DocumentAI(settings) if settings.document_ai_enabled else None
         )
+        if settings.demo_mode:
+            from .judges import Offline
+
+            app.state.agent_factory = Offline
+            app.state.extractor = None
         app.state.db = Database(settings) if settings.postgres_password else None
         try:
             yield
         finally:
             if app.state.db:
                 app.state.db.engine.dispose()
+                app.state.control.engine.dispose()
 
     public_docs = settings.app_env != "production"
     app = FastAPI(
@@ -80,6 +93,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if public_docs else None,
         redoc_url=None,
     )
+    if settings.demo_mode:
+        from .judges import router as demo_router
+
+        app.include_router(demo_router)
     app.include_router(health)
     app.include_router(v1)
     app.include_router(access.router)
@@ -98,6 +115,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(OperationalError)
     async def unavailable(request, exc):
         return error(503)
+
+    @app.exception_handler(Restricted)
+    async def limited(request, exc):
+        code = "RATE_LIMITED" if exc.status_code == 429 else "PROVIDER_DISABLED"
+        message = (
+            f"Limit reached for {exc.kind}. Retry after the indicated delay."
+            if exc.status_code == 429
+            else "Provider disabled. Use the manual workflow."
+        )
+        return JSONResponse(
+            ErrorResponse(
+                error=ErrorDetail(
+                    code=code, message=message, request_id=request_id.get()
+                )
+            ).model_dump(),
+            status_code=exc.status_code,
+            headers=exc.headers,
+        )
 
     @app.exception_handler(agent.AgentUnavailable)
     async def assistant_unavailable(request, exc):
@@ -147,6 +182,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
+        expose_headers=["Retry-After", "X-Request-ID"],
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
     return app

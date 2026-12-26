@@ -1,6 +1,7 @@
 """Private byte storage and explicit owner-triggered extraction."""
 
 import re
+from copy import copy
 from hashlib import sha256
 from typing import Annotated
 
@@ -9,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from .access import Context, Owner, Read, Write
 from .document_ai import ExtractionError
 from .inventory import bounded
+from .limits import Restricted
 from .models import Document
 from .supply import Quotation, create_quote
 
@@ -70,7 +72,8 @@ def view(row):
         }
     },
 )
-def upload(ctx: Write, body: Annotated[bytes, Depends(pdf_body)]):
+def upload(ctx: Write, body: Annotated[bytes, Depends(pdf_body)], request: Request):
+    request.state.meter.resource("upload", len(body))
     return view(Storage.save(ctx, body))
 
 
@@ -82,6 +85,9 @@ def status(pk: int, ctx: Read):
 @router.post("/{pk}/extract")
 def advance(pk: int, request: Request, ctx: Owner):
     client = request.app.state.extractor
+    if client is not None and hasattr(client, "meter"):
+        client = copy(client)
+        client.meter = request.state.meter
     if client is None:
         raise HTTPException(403)
     row = ctx.get(Document, pk, True)
@@ -95,11 +101,14 @@ def advance(pk: int, request: Request, ctx: Owner):
     ctx.db.commit()
     result = None
     failure = None
+    refusal = None
     try:
         if job:
             result = client.poll(job)
         else:
             job = client.submit(pdf)
+    except Restricted as exc:
+        refusal = exc
     except ExtractionError as exc:
         failure = str(exc)
     with request.app.state.db.sessions.begin() as session:
@@ -110,10 +119,15 @@ def advance(pk: int, request: Request, ctx: Owner):
         row.job = job
         row.failure = failure
         row.status = "failed" if failure else "review" if result else "pending"
+        if refusal:
+            row.status = "pending" if job else "uploaded"
         if result:
             row.extraction = result.model_dump(mode="json")
         current.record("document." + row.status, pk)
-        return view(row)
+        response = view(row)
+    if refusal:
+        raise refusal
+    return response
 
 
 @router.post("/{pk}/review")

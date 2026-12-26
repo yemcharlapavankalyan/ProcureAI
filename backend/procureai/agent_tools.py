@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 
 from . import documents, inventory, proposals, supply
-from .access import Context, digest, writer
+from .access import Context, digest, valid, writer
 from .commercial import scaled
 from .intent import Intent
 from .matching import convert, normalize
@@ -199,7 +199,13 @@ class Registry:
         try:
             with self.sessions.begin() as session:
                 user = session.get(User, self.actor)
-                if not user or user.org_id != self.org or not user.active:
+                expected = self.request.state.credential
+                session.info["credential"] = expected
+                if (
+                    not user
+                    or user.org_id != self.org
+                    or not valid(user, session.info["settings"], expected)
+                ):
                     raise HTTPException(401)
                 ctx = Context(session, user)
                 if (

@@ -268,8 +268,14 @@ def parse_csv(raw, schema, existing):
 def bulk(
     kind: Literal["inventory", "sales"],
     ctx: Write,
+    request: Request,
     raw: Annotated[bytes, Depends(csv_body)],
 ):
+    request.state.meter.resource("upload", len(raw))
+    return import_rows(kind, ctx, raw)
+
+
+def import_rows(kind, ctx, raw):
     products = {p.sku: p for p in ctx.db.scalars(ctx.query(Product))}
     sales = kind == "sales"
     rows, errors = parse_csv(

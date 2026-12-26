@@ -14,6 +14,7 @@ from .agent_tools import Registry
 from .intent import Intent, safe_input
 from .inventory import bounded
 from .language import MAX_AUDIO, Language, check_audio
+from .limits import Restricted
 from .models import AgentRun, Conversation, ConversationMessage, ToolCall
 from .proposals import Replay, retrieve
 from .sarvam import SarvamError
@@ -67,7 +68,9 @@ def providers(request):
     factory = request.app.state.agent_factory
     if not factory:
         raise AgentUnavailable()
-    return factory()
+    api = factory()
+    api.meter = request.state.meter
+    return api
 
 
 @router.post("/conversations")
@@ -223,6 +226,11 @@ class Runtime:
 
 
 def turn(pk, ctx, key, request, body=None, audio=None, mode="transcribe", reply=False):
+    if request.app.state.settings.demo_mode:
+        from .judges import prompts
+
+        if not body or body.text not in prompts():
+            raise HTTPException(422)
     convo = private(ctx, Conversation, pk, True)
     fingerprint = sha256(
         (audio or body.model_dump_json().encode()) + json.dumps([mode, reply]).encode()
@@ -280,6 +288,9 @@ def turn(pk, ctx, key, request, body=None, audio=None, mode="transcribe", reply=
         )
         ctx.db.add(row)
         ctx.db.flush()
+    request.state.meter.resource("agent")
+    if audio:
+        request.state.meter.resource("upload", len(audio))
     convo.active_run = row.id
     runtime = Runtime(request, row, convo, body, audio, mode)
     ctx.db.commit()
@@ -366,8 +377,12 @@ def speak(pk: int, ctx: Read, key: Replay, request: Request):
     api = providers(request)
     row.speech_key = digest(key)
     ctx.db.commit()
+    refusal = None
     try:
         data = api.speak(row.response["summary"], row.response["language"])
+    except Restricted as exc:
+        refusal = exc
+        data = None
     except (ValueError, SarvamError):
         data = None
     with request.app.state.db.sessions.begin() as db:
@@ -375,6 +390,8 @@ def speak(pk: int, ctx: Read, key: Replay, request: Request):
         current.metrics = current.metrics + api.metrics
         current.audio = data
         current.speech_key = "ready:" + digest(key) if data else None
+    if refusal:
+        raise refusal
     if not data:
         raise HTTPException(502)
     return {"ready": True}

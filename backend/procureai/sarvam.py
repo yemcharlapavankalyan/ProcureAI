@@ -60,9 +60,18 @@ class SarvamClient:
         self.settings = settings
         self.transport = transport
         self.attempts = 0
+        self.meter = None
 
     def complete(self, request: ChatRequest, *, structured=False) -> ChatResponse:
         key = self.settings.sarvam_api_key
+        if (
+            self.settings.providers_disabled
+            or self.settings.demo_mode
+            or "105b" in self.settings.disabled_providers
+        ):
+            from .limits import Restricted
+
+            raise Restricted("105b")
         if not key:
             raise SarvamError("missing_key")
         with httpx.Client(
@@ -72,6 +81,7 @@ class SarvamClient:
             follow_redirects=False,
         ) as client:
             for attempt in range(self.settings.sarvam_retries + 1):
+                stamp = self.meter.reserve("105b") if self.meter else None
                 self.attempts = attempt + 1
                 start = monotonic()
                 status = None
@@ -99,6 +109,8 @@ class SarvamClient:
                         result = ChatResponse.model_validate_json(response.content)
                         if result.model != self.settings.sarvam_model:
                             raise SarvamError("model_mismatch", status)
+                        if self.meter and result.usage:
+                            self.meter.measured(stamp, result.usage.model_dump())
                         event(
                             "sarvam",
                             model=result.model,

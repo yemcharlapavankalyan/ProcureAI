@@ -135,8 +135,10 @@ def generate(pk: int, key: Replay, ctx: Write, request: Request):
     snapshot = capture(ctx, params)
     actor, org = ctx.user.id, ctx.org
     ctx.db.commit()
+    request.state.meter.resource("optimize")
     result = evaluate(snapshot)
     with request.app.state.db.sessions.begin() as session:
+        session.info["credential"] = request.state.credential
         current = reauthorize(session, actor, org)
         existing = previously(current, Plan, key, Plan.request_id == pk)
         if existing:
@@ -229,8 +231,10 @@ def scenario(pk: int, data: Changes, ctx: Write, request: Request, key: Replay):
     trial = simulate(baseline.snapshot, data)
     actor, org = ctx.user.id, ctx.org
     ctx.db.commit()
+    request.state.meter.resource("optimize")
     result = evaluate(trial)
     with request.app.state.db.sessions.begin() as session:
+        session.info["credential"] = request.state.credential
         current = reauthorize(session, actor, org)
         existing = replay_scenario(current, pk, key, overrides)
         if existing:

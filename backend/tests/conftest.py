@@ -17,16 +17,20 @@ def anyio_backend():
 
 @pytest.fixture
 def api_client():
+    import secrets
     from contextlib import asynccontextmanager
 
     import httpx
 
     @asynccontextmanager
-    async def client(app):
+    async def client(app, peer=None):
         async with (
             app.router.lifespan_context(app),
             httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://test"
+                transport=httpx.ASGITransport(
+                    app=app, client=(peer or secrets.token_hex(8), 1234)
+                ),
+                base_url="http://test",
             ) as session,
         ):
             yield session

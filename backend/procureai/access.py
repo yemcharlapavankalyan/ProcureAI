@@ -5,6 +5,7 @@ import hashlib
 import os
 import secrets
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -16,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from .config import load_settings
 from .database import Database
+from .limits import Meter
 from .models import Audit, Organization, User
 
 router = APIRouter(prefix="/api/v1", tags=["Access"])
@@ -42,9 +44,32 @@ def digest(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def utc():
+    return datetime.now(UTC)
+
+
+def expiration(session):
+    return utc() + timedelta(hours=session.info["settings"].credential_hours)
+
+
+def valid(user, settings, expected=None):
+    return (
+        user.active
+        and user.expires_at > utc()
+        and user.last_seen > utc() - timedelta(minutes=settings.idle_minutes)
+        and (expected is None or expected == user.digest)
+    )
+
+
 def provision(session, org, name, role):
     token = secrets.token_urlsafe(32)
-    user = User(org_id=org, name=name, role=role, digest=digest(token))
+    user = User(
+        org_id=org,
+        name=name,
+        role=role,
+        digest=digest(token),
+        expires_at=expiration(session),
+    )
     session.add(user)
     session.flush()
     return user, token
@@ -88,23 +113,70 @@ def authenticated(
         HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
     ],
 ):
+    db = request.app.state.db
+    if not db:
+        if not credentials or len(request.headers.getlist("authorization")) != 1:
+            raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(503)
+    meter = Meter(request)
+    meter.authentication()
+    settings = meter.settings
     if (
         not credentials
         or len(request.headers.getlist("authorization")) != 1
         or len(credentials.credentials) > 256
     ):
+        meter.authentication(failed=True)
         raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
-    db = request.app.state.db
-    if not db:
-        raise HTTPException(503)
+    expected = digest(credentials.credentials)
+    # Finish authentication before acquiring any business locks. Touch the
+    # idle deadline in a short transaction, never during a provider call.
     with db.sessions.begin() as session:
-        user = session.scalar(
-            select(User).where(
-                User.digest == digest(credentials.credentials), User.active
-            )
-        )
-        if not user:
+        match = session.execute(
+            select(User, Organization.demo_until)
+            .join(Organization, User.org_id == Organization.id)
+            .where(User.digest == expected)
+        ).one_or_none()
+        if (
+            not match
+            or not valid(match[0], settings)
+            or settings.demo_mode != (match[1] is not None)
+            or (match[1] is not None and match[1] <= utc())
+        ):
+            meter.authentication(failed=True)
             raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
+        user, _until = match
+        if (utc() - user.last_seen).total_seconds() > min(
+            60, settings.idle_minutes * 15
+        ):
+            user.last_seen = utc()
+        org, actor = user.org_id, user.id
+    request.state.meter = meter
+    request.state.credential = expected
+    with meter.admit(org), db.sessions.begin() as session:
+        user = session.get(User, actor)
+        if not user or user.org_id != org or not valid(user, settings, expected):
+            raise HTTPException(401)
+        session.info["credential"] = expected
+        if settings.demo_mode and request.method != "GET":
+            route = request.scope["route"].path
+            allowed = {
+                "/api/v1/agent/conversations",
+                "/api/v1/agent/conversations/{pk}/messages",
+                "/api/v1/agent/conversations/{pk}/clarifications",
+                "/api/v1/procurement-requests",
+                "/api/v1/procurement-requests/{pk}/plans",
+                "/api/v1/plans/{pk}/simulations",
+                "/api/v1/plans/{pk}/submit",
+                "/api/v1/approvals/{pk}/approve",
+                "/api/v1/approvals/{pk}/reject",
+                "/api/v1/approvals/{pk}/execute",
+                "/api/v1/purchase-orders/{pk}/cancel",
+                "/api/v1/purchase-orders/{pk}/receipts",
+                "/api/v1/session/revoke",
+            }
+            if route not in allowed:
+                raise HTTPException(403)
         yield Context(session, user)
 
 
@@ -122,7 +194,7 @@ def writer(ctx: Read):
     org = ctx.org
     ctx.db.refresh(ctx.user, with_for_update=True)
     if (
-        not ctx.user.active
+        not valid(ctx.user, ctx.db.info["settings"], ctx.db.info.get("credential"))
         or ctx.org != org
         or ctx.user.role not in {"owner", "editor"}
     ):
@@ -179,12 +251,79 @@ def history(ctx: Owner):
     return list(ctx.db.scalars(ctx.query(Audit).order_by(Audit.id.desc()).limit(100)))
 
 
+@router.get("/session")
+def session_info(ctx: Read):
+    return {
+        "expires_at": ctx.user.expires_at,
+        "idle_minutes": ctx.db.info["settings"].idle_minutes,
+        "demo": ctx.db.info["settings"].demo_mode,
+    }
+
+
+def replace_token(ctx):
+    token = secrets.token_urlsafe(32)
+    ctx.user.digest = digest(token)
+    ctx.user.expires_at = expiration(ctx.db)
+    ctx.user.last_seen = utc()
+    ctx.user.active = True
+    return token
+
+
+def locked_actor(ctx):
+    user = ctx.get(User, ctx.user.id, True)
+    ctx.db.refresh(user, with_for_update=True)
+    if not valid(user, ctx.db.info["settings"], ctx.db.info["credential"]):
+        raise HTTPException(401)
+
+
+@router.post("/session/rotate")
+def rotate(ctx: Read):
+    locked_actor(ctx)
+    token = replace_token(ctx)
+    ctx.record("session.rotated", ctx.user.id)
+    return {"token": token, "expires_at": ctx.user.expires_at}
+
+
+@router.post("/session/revoke")
+def logout(ctx: Read):
+    locked_actor(ctx)
+    ctx.user.active = False
+    ctx.record("session.revoked", ctx.user.id)
+    return {"revoked": True}
+
+
+@router.get("/usage")
+def usage(ctx: Owner, request: Request):
+    return request.state.meter.report()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("organization")
     parser.add_argument("username")
+    parser.add_argument("--recover-owner", action="store_true")
     args = parser.parse_args()
     with Database(load_settings()).sessions.begin() as session:
-        _, token = bootstrap(session, args.organization, args.username)
+        if session.info["settings"].demo_mode:
+            raise SystemExit("Use the isolated demo launcher")
+        if args.recover_owner:
+            user = session.scalar(
+                select(User)
+                .join(Organization)
+                .where(
+                    Organization.name == args.organization,
+                    Organization.demo_until.is_(None),
+                    User.name == args.username,
+                    User.role == "owner",
+                )
+                .with_for_update()
+            )
+            if not user:
+                raise SystemExit("Owner not found")
+            ctx = Context(session, user)
+            token = replace_token(ctx)
+            ctx.record("owner.recovered", user.id)
+        else:
+            _, token = bootstrap(session, args.organization, args.username)
         destination = save_token(token)
     print("Private owner credential saved to", destination)
