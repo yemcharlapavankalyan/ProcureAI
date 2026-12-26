@@ -63,7 +63,28 @@ async def test_rotation_revoke_and_expiry(api_client):
             assert (await c.get(BASE + "/me", headers=auth(token))).status_code == 401
 
 
-async def test_shared_failures(api_client):
+async def test_recover_revoked_owner(api_client):
+    from procureai.access import recover_owner
+    from procureai.models import Organization
+
+    app = create_app(config())
+    async with api_client(app) as c:
+        actor, token = owner(app)
+        assert (
+            await c.post(BASE + "/session/revoke", headers=auth(token))
+        ).status_code == 200
+        with app.state.db.sessions.begin() as db:
+            name = db.get(Organization, actor.org_id).name
+            with pytest.raises(SystemExit):
+                recover_owner(db, name, "wrong owner")
+            new = recover_owner(db, name, actor.name)
+        assert (await c.get(BASE + "/me", headers=auth(token))).status_code == 401
+        events = (await c.get(BASE + "/audit", headers=auth(new))).json()
+        assert events[0]["action"] == "owner.recovered"
+
+
+async def test_shared_failures(api_client, monkeypatch):
+    monkeypatch.setattr("procureai.limits.now", lambda db: 1800000000)
     cfg = config(limits=Limits(failures_per_minute=1))
     peer = secrets.token_hex(8)
     async with (
@@ -71,11 +92,12 @@ async def test_shared_failures(api_client):
         api_client(create_app(cfg), peer) as b,
     ):
         assert (await a.get(BASE + "/me")).status_code == 401
-        r = await b.get(BASE + "/me")
+        r = await b.get(BASE + "/me", headers=auth("synthetic-unknown"))
         assert r.status_code == 429 and int(r.headers["retry-after"]) > 0
 
 
-async def test_shared_org_quota(api_client):
+async def test_shared_org_quota(api_client, monkeypatch):
+    monkeypatch.setattr("procureai.limits.now", lambda db: 1800000000)
     cfg = config(limits=Limits(requests_per_minute=2))
     app = create_app(cfg)
     async with api_client(app) as a, api_client(create_app(cfg)) as b:
@@ -262,3 +284,39 @@ async def test_demo(api_client):
             )
             == 1
         )
+
+
+async def test_demo_expiry_and_emergency_stops(api_client):
+    from types import SimpleNamespace
+
+    from sqlalchemy import select
+
+    from procureai.access import digest
+    from procureai.models import Organization
+
+    cfg = config(demo_mode=True)
+    app = create_app(cfg)
+    async with api_client(app) as c:
+        with app.state.db.sessions.begin() as db:
+            token = seed(db)
+            actor = db.scalar(select(User).where(User.digest == digest(token)))
+            org = db.get(Organization, actor.org_id)
+            org.demo_until = utc() - timedelta(seconds=1)
+        assert (await c.get(BASE + "/me", headers=auth(token))).status_code == 401
+
+    cfg = config(disabled_providers={"bulbul"})
+    app = create_app(cfg)
+    async with api_client(app) as c:
+        actor, token = owner(app)
+        meter = Meter(SimpleNamespace(app=app, client=None))
+        with meter.admit(actor.org_id):
+            with pytest.raises(Restricted, match="503"):
+                meter.reserve("bulbul", audio_ms=30000)
+            meter.reserve("saaras", audio_ms=1234)
+            cfg.disabled_providers.clear()
+            stamp = meter.reserve("bulbul", audio_ms=30000)
+            meter.measured(stamp, output_ms=4000)
+        usage = (await c.get(BASE + "/usage", headers=auth(token))).json()["counters"]
+        assert usage["provider_attempts"] == 2
+        assert usage["audio_reserved_ms"] == 5234
+        assert usage["synthesized_ms"] == 4000

@@ -297,6 +297,26 @@ def usage(ctx: Owner, request: Request):
     return request.state.meter.report()
 
 
+def recover_owner(session, organization, username):
+    user = session.scalar(
+        select(User)
+        .join(Organization)
+        .where(
+            Organization.name == organization,
+            Organization.demo_until.is_(None),
+            User.name == username,
+            User.role == "owner",
+        )
+        .with_for_update()
+    )
+    if not user:
+        raise SystemExit("Owner not found")
+    ctx = Context(session, user)
+    token = replace_token(ctx)
+    ctx.record("owner.recovered", user.id)
+    return token
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("organization")
@@ -307,22 +327,7 @@ if __name__ == "__main__":
         if session.info["settings"].demo_mode:
             raise SystemExit("Use the isolated demo launcher")
         if args.recover_owner:
-            user = session.scalar(
-                select(User)
-                .join(Organization)
-                .where(
-                    Organization.name == args.organization,
-                    Organization.demo_until.is_(None),
-                    User.name == args.username,
-                    User.role == "owner",
-                )
-                .with_for_update()
-            )
-            if not user:
-                raise SystemExit("Owner not found")
-            ctx = Context(session, user)
-            token = replace_token(ctx)
-            ctx.record("owner.recovered", user.id)
+            token = recover_owner(session, args.organization, args.username)
         else:
             _, token = bootstrap(session, args.organization, args.username)
         destination = save_token(token)

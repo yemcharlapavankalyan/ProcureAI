@@ -71,7 +71,9 @@ class Meter:
                 self.peer,
                 "failed_auth",
                 int(failed),
-                self.limits.failures_per_minute,
+                # Check exhaustion before looking up another token. A failed
+                # attempt itself consumes the last slot and still returns 401.
+                self.limits.failures_per_minute - int(not failed),
             )
 
     @contextmanager
@@ -79,8 +81,10 @@ class Meter:
         self.scope = f"org:{org}"
         lease = uuid4().hex
         with self.sessions.begin() as db:
+            # A minute bucket alone cannot serialize admissions across a rollover.
+            # Use a separate transaction-scoped namespace, away from business locks.
+            db.execute(select(func.pg_advisory_xact_lock(0x50524149, org)))
             stamp = now(db)
-            # The counter row lock serializes admission across workers.
             count(db, stamp, self.scope, "requests", 1, self.limits.requests_per_minute)
             db.execute(
                 delete(RequestLease).where(
