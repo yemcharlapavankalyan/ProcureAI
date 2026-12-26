@@ -403,3 +403,57 @@ async def test_owner_workflow(user):
             done["status"],
             len(events),
         )
+
+
+@pytest.mark.parametrize("case_index", range(5))
+async def test_localized_financial_fallback(user, case_index):
+    """Synthetic 105B responses only. Evaluate the full language-to-plan boundary."""
+    from procureai.intent_eval import CASES
+
+    c, f, url, _, _ = user
+    lang, text, _ = CASES[case_index]
+    f.corrupt = True
+    run = (
+        (
+            await c.post(
+                url + "/messages",
+                json={"text": text.replace("2027-01-15", DUE)},
+                headers=key("lang"),
+            )
+        )
+        .raise_for_status()
+        .json()
+    )
+    response = run["response"]
+    assert response["language"] == lang and response["source"] == "template"
+    assert "999999" not in response["summary"]
+    assert "₹2923.75" in response["summary"] and "₹76.25" in response["summary"]
+    assert response["evidence"]["result"]["validation"]["valid"]
+
+
+async def test_provider_outage_manual_path(user):
+    from test_proposals import generate
+
+    c, f, url, _, app = user
+    app.state.agent_factory = None
+    failed = await c.post(
+        url + "/messages", json={"text": TEXT}, headers=key("offline")
+    )
+    assert (
+        failed.status_code == 503
+        and failed.json()["error"]["code"] == "AGENT_UNAVAILABLE"
+    )
+    assert (await c.get(url)).json()["active_run"] is None
+    app.state.agent_factory = lambda: f
+    f.fail = True
+    run = (
+        await c.post(url + "/messages", json={"text": TEXT}, headers=key("timeout"))
+    ).json()
+    assert run["status"] == "failed" and run["error"] == "timeout"
+    assert (await c.get(url)).json()["active_run"] is None
+    pk = (await c.get("/api/v1/inventory?q=R25")).json()[0]["id"]
+    _, plan = await generate(
+        c, {"product_ids": [pk], "budget_paise": 300000, "deadline": DUE}
+    )
+    assert plan["result"]["validation"]["remaining"] == 7625
+    assert (await c.get("/api/v1/purchase-orders")).json() == []
