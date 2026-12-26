@@ -248,3 +248,61 @@ class Scenario(ProposalRecord, Base):
         link("plan_id", "plans"),
         UniqueConstraint("org_id", "plan_id", "actor", "key"),
     )
+
+
+class Conversation(ProposalRecord, Base):
+    __tablename__ = "conversations"
+    language: Mapped[str]
+    pending: Mapped[dict | None] = mapped_column(JSON)
+    active_run: Mapped[int | None]
+    __table_args__ = (
+        link("actor", "users"),
+        UniqueConstraint("org_id", "id"),
+        UniqueConstraint("org_id", "actor", "key"),
+    )
+
+
+class AgentRun(ProposalRecord, Base):
+    __tablename__ = "agent_runs"
+    conversation_id: Mapped[int]
+    fingerprint: Mapped[str]
+    status: Mapped[str]
+    checkpoint: Mapped[dict] = mapped_column(JSON)
+    response: Mapped[dict | None] = mapped_column(JSON)
+    metrics: Mapped[list] = mapped_column(JSON, default=list)
+    retries: Mapped[int] = mapped_column(default=0)
+    updated: Mapped[datetime] = mapped_column(
+        server_default=func.now(), onupdate=func.now()
+    )
+    error: Mapped[str | None]
+    audio: Mapped[bytes | None] = mapped_column(deferred=True)
+    speech_key: Mapped[str | None]
+    __table_args__ = (
+        link("actor", "users"),
+        link("conversation_id", "conversations"),
+        UniqueConstraint("org_id", "id"),
+        UniqueConstraint("org_id", "conversation_id", "key"),
+    )
+
+
+class ConversationMessage(Owned, Base):
+    __tablename__ = "conversation_messages"
+    run_id: Mapped[int]
+    conversation_id: Mapped[int]
+    role: Mapped[str]
+    body: Mapped[str]
+    created: Mapped[datetime] = mapped_column(server_default=func.now())
+    __table_args__ = (
+        link("run_id", "agent_runs"),
+        link("conversation_id", "conversations"),
+        UniqueConstraint("org_id", "run_id", "role"),
+    )
+
+
+class ToolCall(Owned, Base):
+    __tablename__ = "agent_tools"
+    run_id: Mapped[int]
+    tool: Mapped[str]
+    status: Mapped[str]
+    elapsed_ms: Mapped[int]
+    __table_args__ = (link("run_id", "agent_runs"),)

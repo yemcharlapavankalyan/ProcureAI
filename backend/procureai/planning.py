@@ -26,6 +26,12 @@ Key = Annotated[str, Field(pattern=r"^[1-9][0-9]{0,9}$")]
 
 class Parameters(Input):
     budget_paise: Paise
+    net_requirements: dict[Key, Annotated[StrictInt, Field(gt=0, le=10**11)]] = Field(
+        default_factory=dict, max_length=16, exclude_if=lambda value: not value
+    )
+    blocked_suppliers: list[Id] = Field(
+        default_factory=list, max_length=32, exclude_if=lambda value: not value
+    )
     product_ids: list[Id] = Field(min_length=1, max_length=16)
     deadline: date
     priorities: dict[Key, Priority] = Field(default_factory=dict, max_length=16)
@@ -37,7 +43,7 @@ class Parameters(Input):
     @model_validator(mode="after")
     def unique_products(self):
         if len(set(self.product_ids)) != len(self.product_ids) or not set(
-            map(int, self.priorities)
+            map(int, self.priorities.keys() | self.net_requirements.keys())
         ) <= set(self.product_ids):
             raise ValueError("Unknown or duplicate product")
         return self
@@ -104,6 +110,13 @@ def capture(ctx, params):
         pk = r["product_id"]
         if pk in products:
             product = products[pk]
+            if str(pk) in params.net_requirements:
+                r = {
+                    **r,
+                    "calculated_gap": r["shortage"],
+                    "shortage": params.net_requirements[str(pk)],
+                    "source": "explicit_net_requirement",
+                }
             priority = params.priorities.get(
                 str(pk),
                 3
@@ -147,6 +160,8 @@ def capture(ctx, params):
                 "evidence": line.evidence,
             }
         )
+    if not set(params.blocked_suppliers) <= {o["supplier"] for o in inputs}:
+        raise HTTPException(422)
     if len(inputs) > 32:
         raise HTTPException(413)
     return {
@@ -157,7 +172,7 @@ def capture(ctx, params):
         "inventory": inventory,
         "offers": inputs,
         "sources": sources,
-        "blocked": [],
+        "blocked": params.blocked_suppliers,
     }
 
 
@@ -176,7 +191,8 @@ def simulate(snapshot, changes):
         and changes.freight.keys() <= quotes
     ):
         raise HTTPException(422)
-    trial["blocked"] = changes.blocked
+    if "blocked" in changes.model_fields_set:
+        trial["blocked"] = changes.blocked
     values = changes.model_dump(mode="json", exclude_none=True, exclude_unset=True)
     for key in ("budget_paise", "deadline", "require_full", "excess_pct"):
         if key in values:
@@ -217,10 +233,10 @@ def problem(snapshot):
     )
 
 
-def evaluate(snapshot):
+def evaluate(snapshot, solver=None):
     p = problem(snapshot)
     config = Limits()
-    result = solve(p, config)
+    result = (solver or solve)(p, config)
     check = validate(p, result)
     if not check["valid"]:
         return {

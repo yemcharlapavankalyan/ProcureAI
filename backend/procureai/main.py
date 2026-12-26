@@ -9,14 +9,17 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
-from . import access, documents, inventory, proposals, supply
+from . import access, agent, documents, inventory, proposals, supply
 from .config import Settings, load_settings
 from .database import Database
 from .document_ai import DocumentAI
+from .language import Providers
 from .observability import configure_logging, event, new_request_id, request_id
 from .routes import ErrorDetail, ErrorResponse, health, v1
 
 ERRORS = {
+    429: ("TURN_LIMIT", "Conversation limit reached"),
+    502: ("SPEECH_FAILED", "Speech unavailable"),
     401: ("UNAUTHORIZED", "Bearer credential required"),
     403: ("FORBIDDEN", "Permission denied"),
     409: ("CONFLICT", "Duplicate or conflicting record"),
@@ -44,6 +47,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app):
+        app.state.agent_factory = (
+            (lambda: Providers(settings)) if settings.agent_enabled else None
+        )
         app.state.extractor = (
             DocumentAI(settings) if settings.document_ai_enabled else None
         )
@@ -68,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(inventory.router)
     app.include_router(supply.router)
     app.include_router(proposals.router)
+    app.include_router(agent.router)
     app.include_router(documents.router)
 
     @app.exception_handler(IntegrityError)

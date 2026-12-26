@@ -61,7 +61,7 @@ class SarvamClient:
         self.transport = transport
         self.attempts = 0
 
-    def complete(self, request: ChatRequest) -> ChatResponse:
+    def complete(self, request: ChatRequest, *, structured=False) -> ChatResponse:
         key = self.settings.sarvam_api_key
         if not key:
             raise SarvamError("missing_key")
@@ -84,6 +84,14 @@ class SarvamClient:
                             "model": self.settings.sarvam_model,
                             **request.model_dump(exclude_defaults=True),
                             "max_tokens": request.max_tokens,
+                            **(
+                                {
+                                    "response_format": {"type": "json_object"},
+                                    "temperature": 0,
+                                }
+                                if structured
+                                else {}
+                            ),
                         },
                     )
                     status = response.status_code

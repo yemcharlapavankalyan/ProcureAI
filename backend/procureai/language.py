@@ -65,7 +65,8 @@ class Providers:
                     ],
                     max_tokens=600,
                     reasoning_effort=None,
-                )
+                ),
+                structured=True,
             )
             if result.usage:
                 usage = result.usage.model_dump(exclude_none=True)
