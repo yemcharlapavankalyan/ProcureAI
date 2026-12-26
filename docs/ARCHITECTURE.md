@@ -86,3 +86,9 @@ The orders router validates human requests and responses. Lifecycle services use
 Rejected, stale and expired reviews require a new proposal. Cancelling an order never reopens a review. Executed plans retain their authorization history even as inventory changes. Invalid commands fail without applying fulfillment changes. Reads compute current validity. A refused command persists newly detected expiry or staleness and audits it. No background expiration job runs.
 
 Writer serialization covers all organization mutations, including generation and inventory changes. A command savepoint covers decision or fulfillment, related movements, audit events and replay evidence. The outer transaction retains attempt and failure events on handled rollbacks. A lost database connection can roll back even the attempt log. Retry using the same key.
+
+## Phase 7 integration
+
+The existing FastAPI monolith now counts request bytes while streaming to the request parser. Correlation and error middleware wrap the limit so rejected requests keep their request IDs. All shared business writers refresh the locked user after acquiring the organization lock. The readiness check compares applied Alembic revisions with the migration tree bundled with the backend. Restart after changing that tree.
+
+Reconciliation reads the organization's movement and order ledgers while holding the same lock as business writers. The independent projection helps detect drift from imports, interrupted maintenance or incorrect counters. It neither repairs data nor calls a provider. A full scan under this lock favors a consistent report at the cost of write contention. Schedule it off peak for larger tenants.

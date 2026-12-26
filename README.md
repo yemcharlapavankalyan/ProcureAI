@@ -1,6 +1,8 @@
 # ProcureAI
 
-ProcureAI is a planned multilingual procurement assistant for Indian small and medium-sized businesses. An owner should be able to ask what to reorder, compare supplier terms, review a plan within budget and approve specific purchases.
+ProcureAI is a multilingual procurement backend for Indian small and medium-sized businesses. An owner can ask what to reorder, compare supplier terms, review a plan within budget and authorize internal orders.
+
+**Phase 7 · Backend integration, security and evaluation.** Owners can [reconcile inventory and supplier counters](docs/API_SPEC.md#phase-7-operations). For a reproducible [synthetic backend check](docs/TESTING.md#phase-7-backend-check), run `cd backend` followed by `uv run --locked python scripts/verify_backend.py` with Docker running. This creates and removes an isolated Compose project. See the [verification record](docs/PROGRESS.md#phase-7-verification).
 
 **Phase 6 · Human approval and internal purchase orders.** Editors and owners can submit validated proposals. Only owners can approve, reject, issue, cancel and receive orders. The assistant can explain status. No supplier dispatch, payments or frontend are included.
 
@@ -20,7 +22,7 @@ uv sync --locked
 uv run --locked uvicorn procureai.main:create_app --factory --host 127.0.0.1 --no-access-log
 ```
 
-Visit [Swagger UI](http://127.0.0.1:8000/docs), [OpenAPI](http://127.0.0.1:8000/openapi.json) or [API information](http://127.0.0.1:8000/api/v1/info). Liveness at `/health/live` works without credentials. Expect 503 from `/health/ready` until PostgreSQL is configured and reachable. Restart after editing settings.
+Visit [Swagger UI](http://127.0.0.1:8000/docs), [OpenAPI](http://127.0.0.1:8000/openapi.json) or [API information](http://127.0.0.1:8000/api/v1/info). Liveness at `/health/live` works without credentials. Expect 503 from `/health/ready` until PostgreSQL is reachable and migrated to the application's Alembic head. Restart after editing settings.
 
 ## Database and migrations
 

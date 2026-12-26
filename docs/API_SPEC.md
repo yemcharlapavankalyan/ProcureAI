@@ -174,3 +174,15 @@ Prefix all paths with /api/v1 and send an organization bearer token. All POST re
 | GET | /procurement-audit | Owner reads correlated events. Optional correlation filter. |
 
 Lists use descending IDs with exclusive before cursor and up to 50 rows, or 100 audit events. All roles can read organization orders and review history. Amounts are integer paise. Review statuses are pending, approved, rejected, expired, stale and executed. Access errors use 401, 403 or 404. Invalid payloads return 422. For 409 inspect the message and refresh state. For a transaction failure or interrupted response retry with the original key. Submission, decision and execution are separate calls.
+
+## Phase 7 operations
+
+GET /api/v1/reconciliation requires an authenticated owner. It returns 403 to other roles. The report has no side effects. A clean synthetic report looks like this.
+
+```json
+{"consistent":true,"orders_checked":1,"difference_count":0,"differences":[]}
+```
+
+Differences include counter, record_id, expected and recorded. Product IDs identify on_hand, reserved, incoming and committed_units. Quote line IDs identify allocated_packs. Order IDs identify order_units and received_units. The response includes the first 100 differences and the full count. The report checks internal consistency only.
+
+Send one Authorization bearer header with a credential of at most 256 characters. A 401 includes a Bearer challenge. A disabled agent returns 503 with AGENT_UNAVAILABLE. Call core endpoints directly during provider outages. GET /health/ready requires the current migration head. GET /health/live remains independent of persistence. Request readers enforce 256,000 bytes by default, 1,000,000 for CSV, 3,000,000 for WAV and 5,000,000 for PDF. Oversize bodies return 413. API errors carry a server-generated request ID. OpenAPI uses the error envelope for validation and default errors.

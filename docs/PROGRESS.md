@@ -1,6 +1,6 @@
 # Project progress
 
-**Current milestone** — Phase 6 complete locally. Phase 7 awaits approval.
+**Current milestone** — Phase 7 complete locally. Phase 8 awaits approval.
 
 ## Phase 1 baseline
 
@@ -125,3 +125,16 @@ Published the three approved Phase 5 commits through a5036fb after confidentiali
 - Next proposed milestone is Phase 7 integration, security and evaluation. Prioritize production identity, inventory reconciliation, multi-tenant load tests, recovery drills and broader multilingual checks. Await approval.
 
 Final security checks found zero configured credential matches in history and 83 tracked files. Gitleaks reported no leaks in history and staged content. Local Markdown link checks passed. Scanning cannot exclude every confidential value.
+
+## Phase 7 verification
+
+After a confidentiality scan of 83 tracked files and Git history, published the four approved Phase 6 commits through 3e39b3e. Fresh fetch showed zero divergence across 20 commits. Anonymous Git returned the same main hash. Phase 7 stays local.
+
+- Locked offline dependency sync, Ruff lint and format checks passed on 60 Python files. Default suite passed 89 with 54 database skips in 2.34 s. The isolated Docker PostgreSQL 18.4 run passed 143 in 12.20 s. Revision rollback failed readiness as expected. Upgrade and Alembic metadata check passed.
+- A fresh transactional restore matched all public table rows and sequence values. The restored database passed schema comparison and four follow-up checks in 1.48 s. This is a local synthetic drill.
+- The PRD fixture selected supplier B at ₹880 under ₹900, leaving ₹20. The ₹850 simulation covered eight units from A at ₹820. Rejection created no order. Regeneration, approval and repeated execution produced one issuance.
+- Reconciliation detected all five introduced counter changes. Protected API contract checks covered 57 operations. Four organizations reused one key across 32 concurrent request pairs. Same-tenant retries converged on four conversations and four cross-tenant reads returned 404. Two local samples gave p50/p95 of 21/45 ms and 23/81 ms. No production performance inference.
+- Five mocked language workflows discarded corrupted explanations and preserved ₹2,923.75 and ₹76.25. Disabled agent and simulated timeout left manual planning available. No live provider calls were requested for this phase.
+- Phase 8 requires explicit approval of the proposed UI/UX direction before frontend implementation. No UI work has begun.
+
+Final checks covered 87 tracked files and reachable Git history. No configured credential matches or Gitleaks findings. Local Markdown links passed.

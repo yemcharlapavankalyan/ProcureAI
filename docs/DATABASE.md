@@ -71,3 +71,9 @@ Migration 3dfd6f754045 follows e23a0c486acf. Reviews bind one organization and p
 - Receipt transfers normalized units from committed to on hand. Projected inventory stays constant. Database checks bound received units by ordered units and prevent negative commitments. Physical adjustments still use the existing inventory correction workflow.
 - Cancellation before receipt releases the entire outstanding quantity and quote allocation. Outstanding is zero for cancelled lines. Original quantities and bills stay visible.
 - Downgrade removes Phase 6 history, commitments and allocation counters. Use only on disposable data or after backup and reconciliation of open orders. Physical receipts already posted are not reversed.
+
+## Phase 7 verification
+
+No migration was needed. Reconcile physical, reserved and external incoming balances against summed movement deltas. Independently derive outstanding product quantities from frozen order lines less receipts, excluding cancellations. Sum packs on all non-cancelled orders, including received orders, for quote allocation. Check order line quantities and final receipt states against the bill. Review discrepancies against the source records before correcting inventory. Consistent ledgers cannot establish warehouse counts or detect an external feed double-counted at source.
+
+The isolated dump and restore test compares ordered public table contents and sequence values before exercising the restored database. Keep the migration directory available to the runtime. An unreachable, uninitialized or out-of-date database fails readiness.

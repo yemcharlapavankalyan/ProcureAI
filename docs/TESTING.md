@@ -57,3 +57,19 @@ Only with permission for billable Sarvam calls, a configured local key and a dis
 Use a disposable PostgreSQL instance and the Phase 5 test commands. Roll back 3dfd6f754045 to e23a0c486acf and reapply on disposable data only. The order tests exercise concurrent approvals, competing plans, duplicate execution, simultaneous receipts, tampered versions, changed terms and rollback after flushed stock changes. The append-only test attempts a decision update inside a transaction that must abort.
 
 For an explicitly authorized live check only, use a migrated synthetic database and a private configured Sarvam key. From backend run `APP_ENV=test RUN_POSTGRES_TESTS=1 LIVE_SYNTHETIC_OWNER=1 uv run --locked pytest -q -s tests/test_agent.py::test_owner_workflow`. The synthetic driver asserts the SKU, validation and expected total before performing distinct owner requests in its new organization. This exercises the API boundary without any supplier or payment connection. Keep LIVE_SYNTHETIC_OWNER unset for routine tests.
+
+## Phase 7 backend check
+
+From backend with Docker Compose available, run the following.
+
+```sh
+uv sync --locked
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+RUN_POSTGRES_TESTS=0 uv run --locked pytest -q
+uv run --locked python scripts/verify_backend.py
+```
+
+The script creates a random Compose project with a loopback port and generated database password. It selects test mode, disables live provider flags and uses an offline placeholder key. It checks migration rollback, failed readiness on an older schema, upgrade, schema drift, PostgreSQL tests, a custom-format dump and transactional restore into a second database. It compares ordered public table rows and sequence values, then runs readiness, rollback and acceptance tests on the restored copy. The dump stays in the temporary container. The finally block removes that project and volume. Never point individual write tests at production.
+
+To remeasure the four-tenant sample on a separately migrated disposable database, run `RUN_POSTGRES_TESTS=1 uv run --locked pytest -q -s tests/test_integration.py::test_isolated_burst`. Four rounds each issue eight concurrent pairs. Time per pair covers a conversation creation or retry followed by a profile read through HTTPX ASGI transport. Percentiles use nearest rank. Cross-tenant probes are separate. Default tests use synthetic model responses. The opt-in live Phase 6 procedure requires separate authorization.

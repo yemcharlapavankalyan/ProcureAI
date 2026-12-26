@@ -46,3 +46,16 @@ Tool identifiers come from code. The model cannot set actor or organization, cho
 A server-resolved active owner must explicitly decide and separately execute a review. Role and identity are outside the input schema. Editors may submit. Viewers have read access to reviews and orders, including notes, so keep comments and rejection reasons business-only and free of credentials. Audit access is owner-only. Authorization refusals record the operation, actor, target and request ID without request bodies. Never expose an owner token to a model or general-purpose tool.
 
 Plan digests detect mismatched versions, selections and totals. They are not signatures against a privileged database administrator. Production needs stronger identity and token lifecycle controls, tamper-resistant backups and a policy for separation of duties. An issued order stays internal. No supplier transmission or payment is authorized by this API.
+
+## Phase 7 threat review
+
+| Exposure | Control and evidence | Remaining boundary |
+| --- | --- | --- |
+| Revocation during a write | Reload actor and role under lock after waiting. A regression test revokes between authentication and the shared writer check. | Existing read requests can finish. Static tokens still need managed expiry, recovery and rotation. |
+| Ambiguous credentials or oversized bodies | Reject duplicate authorization headers and excessive token length. Count streamed bytes before JSON decoding. Test a chunked over-limit request. | Deployment still needs ingress limits, timeouts and per-tenant quotas. |
+| Cross-tenant reuse | Four synthetic tenants use the same conversation key concurrently. Same-tenant retries converge and foreign reads return 404. | This small in-process test does not establish production throughput. |
+| Divergent stock or supplier counters | Owner-only reconciliation reports differences against ledgers. Tests introduce five discrepancies. | No repair authority, warehouse verification or upstream reconciliation. |
+| Changed model amounts and outages | Test altered explanations in five languages, a timeout and disabled-provider manual planning. | Provider behavior, speech quality and translation accuracy require separate live evaluation. |
+| Recovery with older schema | Readiness rejects older revisions. Restore synthetic data into an independent database and verify contents. | Production backup encryption, retention, offsite copies and recovery objectives remain open. |
+
+Responses use no-store and nosniff. Gitleaks and local credential comparisons cover tracked content and reachable history. They do not establish the absence of all confidential data.

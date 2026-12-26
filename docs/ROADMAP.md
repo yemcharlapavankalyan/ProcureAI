@@ -1,6 +1,6 @@
 # Development roadmap
 
-Apply security reviews, automated tests and documentation at every phase. Phase 6 is complete locally. Stop before Phase 7. Each subsequent phase requires approval.
+Apply security reviews, automated tests and documentation at every phase. Phase 7 is complete locally. Stop before Phase 8. Each subsequent phase requires approval.
 
 | Phase | Scope | Exit evidence |
 | --- | --- | --- |

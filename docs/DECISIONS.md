@@ -65,3 +65,10 @@ Keep [technology evaluation](TECH_STACK.md) and [roadmap](ROADMAP.md) aligned wi
 - D37 · Approval reserves nothing. Execution takes the organization write lock, verifies the approval digest, recaptures all planning inputs and independently validates the selected bill. This favors correctness over parallel writes within one organization. A budget applies to its proposal. No shared treasury balance is managed.
 - D38 · Preserve external incoming as an operator-maintained field and track internal commitments separately. Consume availability per quote line even after delivery. A replacement quote needs a new plan. Partial receipts are irreversible in this phase.
 - D39 · Store successful command responses for actor-scoped retries. A unique review and supplier pair protects issuance across keys. Use savepoints for handled transaction failures. No network calls occur during execution.
+
+## Phase 7
+
+- D40 · Resolve the expected revision from the packaged migration tree. A reachable database with an incompatible schema must fail readiness. Keep liveness independent.
+- D41 · Recheck active role and membership after the organization write lock. An initial token lookup can predate a concurrent revocation.
+- D42 · Provide read-only reconciliation for owners. Count all differences, return up to 100 and leave corrective writes to a separately reviewed process.
+- D43 · Isolate the repeatable evaluation in a temporary Compose project. Keep synthetic provider fixtures and opt-in live runs separate. No new runtime dependency, schema change or hosted service is required.

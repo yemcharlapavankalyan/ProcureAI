@@ -63,3 +63,7 @@ Read results use templates. For validated selections, 105B arranges complete loc
 The agent can read the status of a plan, retrieve an internal order or explain why owner authorization is required. For example, ask “approval status for plan 12” or “status of purchase order 8”. The status response identifies stale or expired plans requiring regeneration. Use a fresh query for current state. Replaying a past turn displays historical evidence.
 
 There are no submission, approval, rejection, issuance, cancellation or receipt tools. Even owner conversations cannot mutate these states. Only the dedicated authenticated API accepts a human decision. The synthetic test driver explicitly calls those endpoints under a test owner after checking the proposed version and financial evidence.
+
+## Phase 7 degraded operation
+
+If the agent is disabled, use the inventory, comparison and planning APIs directly. If a provider times out, inspect run status and use the existing replay contract. Failed turns release their active conversation claim. Localized template fallback preserves reviewed amounts if the explanation changes a number. Five synthetic locale cases exercise this boundary using a provider double. Reconciliation is an owner API and is absent from the agent registry.
