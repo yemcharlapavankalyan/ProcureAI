@@ -1,0 +1,27 @@
+# Combine only with compose.runtime.yaml in a new disposable project.
+x-isolated: &isolated
+  DEMO_MODE: "true"
+  DEMO_MINUTES: ${DEMO_MINUTES:-45}
+  POSTGRES_DB: procureai_demo
+  AGENT_ENABLED: "false"
+  DOCUMENT_AI_ENABLED: "false"
+  PROVIDERS_DISABLED: "true"
+  SARVAM_API_KEY: ""
+services:
+  db:
+    environment:
+      POSTGRES_DB: procureai_demo
+    volumes: !override
+      - type: tmpfs
+        target: /var/lib/postgresql
+        tmpfs:
+          size: 402653184
+  migrate:
+    environment: *isolated
+  api:
+    networks: [default, loopback]
+    environment: *isolated
+networks:
+  loopback: {}
+  default:
+    internal: true

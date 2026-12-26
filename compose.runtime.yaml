@@ -1,0 +1,70 @@
+name: procureai-runtime
+x-backend: &backend
+  image: procureai-backend:local
+  build: ./backend
+  environment: &config
+    APP_ENV: production
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    POSTGRES_USER: procureai
+    POSTGRES_DB: procureai
+    POSTGRES_PASSWORD: ${RUNTIME_DB_PASSWORD:?Supply an isolated runtime password}
+    POSTGRES_POOL_SIZE: "6"
+    AGENT_ENABLED: ${RUNTIME_AGENT_ENABLED:-false}
+    DOCUMENT_AI_ENABLED: ${RUNTIME_DOCUMENT_AI_ENABLED:-false}
+    SARVAM_API_KEY: ${RUNTIME_SARVAM_API_KEY:-}
+    PROVIDERS_DISABLED: ${RUNTIME_PROVIDERS_DISABLED:-true}
+    LIMITS: ${RUNTIME_LIMITS:-}
+    CORS_ORIGINS: ${RUNTIME_CORS_ORIGINS:-}
+  read_only: true
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=32m
+    - /app/secrets:rw,noexec,nosuid,uid=10001,gid=10001,mode=0700,size=1m
+  cpus: 1.0
+  mem_limit: 768m
+  pids_limit: 128
+  stop_grace_period: 40s
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+services:
+  db:
+    image: postgres:18.4
+    environment:
+      POSTGRES_PASSWORD: ${RUNTIME_DB_PASSWORD:?Supply an isolated runtime password}
+      POSTGRES_USER: procureai
+      POSTGRES_DB: procureai
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U procureai -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 768m
+    cpus: 1.0
+  migrate:
+    <<: *backend
+    environment:
+      <<: *config
+      SARVAM_API_KEY: ""
+    command: ["alembic","upgrade","head"]
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+volumes:
+  database:

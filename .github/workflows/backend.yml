@@ -1,0 +1,52 @@
+name: Backend verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_ENV: test
+      LIVE_SYNTHETIC_OWNER: "0"
+      AGENT_ENABLED: "false"
+      DOCUMENT_AI_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Scan reachable history without exposing findings
+        shell: bash
+        run: |
+          set -eo pipefail
+          git log --all --patch | docker run --rm --network none -i ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f stdin --redact --no-banner
+      - name: Install the locked environment
+        working-directory: backend
+        run: |
+          python -m pip install uv==0.13.0
+          uv sync --locked
+      - name: Lint, format and offline provider tests
+        working-directory: backend
+        run: |
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+          RUN_POSTGRES_TESTS=0 uv run --locked pytest -q
+      - name: Disposable PostgreSQL, migration round trip, full tests and restore
+        working-directory: backend
+        run: uv run --locked python scripts/verify_backend.py
+      - name: Build runtime and exercise local offline judge sessions
+        working-directory: backend
+        run: uv run --locked python scripts/judges.py --verify
+      - name: Check locked dependency advisories
+        working-directory: backend
+        run: uv audit --locked
