@@ -133,3 +133,24 @@ Return 201 for created records and 200 for reads or completed updates. Use 401 f
 - GET /recommendations and GET /exceptions list alerts and corrective actions.
 - POST /exceptions/{id}/resolve revalidates corrections and records the actor.
 - GET /plans/{id}/attempts returns authorized redacted provider history.
+
+## Phase 5 agent
+
+All paths below start with `/api/v1/agent` and require the existing bearer token. Conversations and runs are private to their creator within the organization. Every POST needs an Idempotency-Key of 8–80 letters, digits, underscores or hyphens. Reuse the same key and exact input after interruption. Different content conflicts with 409. Only owner and editor can cost, create proposals or simulate. Viewers can ask read questions.
+
+| Method | Path | Contract |
+| --- | --- | --- |
+| POST | /conversations | Send `{}` for automatic language or `{"language":"te-IN"}`. Returns id and language. |
+| GET | /conversations/{id} | Messages, pending fields and active run |
+| POST | /conversations/{id}/messages | Send `{"text":"Prepare a proposal for R25 with INR 3000 by 2027-01-15."}` with a future date. Optional language override. Limit 2,000 characters. |
+| POST | /conversations/{id}/clarifications | Same shape. Use `{"text":"INR 3200","replace_fields":["budget"]}` to change a confirmed budget. Replacing products replaces the whole list. |
+| POST | /conversations/{id}/voice | Raw audio/wav, mono 16-bit PCM, 8–48 kHz, up to 30 seconds and 3,000,000 bytes. Query mode transcribe or codemix. Set reply=true when pending. Use text for explicit replacements. |
+| GET | /runs/{id} | State, error code, retries, steps, clarification and validation indicators, metrics and response |
+| GET | /runs/{id}/tools | Ordered names, statuses and elapsed milliseconds |
+| GET | /runs/{id}/proposal | Reload completed plan or explanation evidence with current freshness |
+| POST | /runs/{id}/speech | Synthesize one completed non-diagnostic summary. Replay its key for ready status. |
+| GET | /runs/{id}/speech | Private WAV attachment, 404 until available |
+
+Inspect run status even on HTTP 200. Values are running, failed, clarification or completed. A completed simulation can be infeasible. The response includes review_only, issue, source, language, summary, local details and structured evidence. An unsupported command has no executable route. Check conversation pending before choosing the next endpoint. Wrong turn type returns 409, more than 50 turns returns 429, unavailable provider factory returns 503. Speech failure returns 502. Supported locales are en-IN, te-IN, hi-IN, ta-IN and kn-IN.
+
+Planning parameters also accept net_requirements keyed by selected product ID in normalized units and blocked_suppliers as supplier IDs from the captured offers. Omission preserves calculated shortages and the original snapshot format.

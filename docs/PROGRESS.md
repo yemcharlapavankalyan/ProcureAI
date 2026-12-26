@@ -1,6 +1,6 @@
 # Project progress
 
-**Current milestone** — Phase 4 complete. Phase 5 awaits approval.
+**Current milestone** — Phase 5 complete locally. Phase 6 awaits approval.
 
 ## Phase 1 baseline
 
@@ -81,3 +81,35 @@ Published the five approved Phase 3 commits through be8889d. The public main SHA
 - The two synthetic budget fixtures reproduced identical selections in 200 runs per platform. macOS ARM64 Python 3.13.1 median 83 µs, p95 93 µs. Linux aarch64 Docker Python 3.13.18 median 85 µs, p95 97 µs. Tiny search times only. Larger requests can exhaust limits.
 - Synthetic rice case, 30 kg gap and ₹3,000 budget. Five 10 kg packs from Coastal cost ₹2,923.75, leaving ₹76.25. Blocking Coastal increased cost by ₹51.25. One paisa below the cheapest valid basket was infeasible. Disallowing surplus also prevented purchase. Nine stored scenario fixtures plus multi-product priority and full-coverage cases passed. Rice and dal shared one ₹350 freight charge at ₹4,943.75 total. No inventory, source quote or baseline changes in simulations.
 - Future work includes larger-basket evaluation, commercial policy review, production limits and reservation timing. Phase 5 awaits approval. No execution paths were added.
+
+## Phase 5 verification
+
+Phase 4 was published after review. All 13 commits through 0722646 matched the public repository. Phase 5 remains local. The agent is opt-in. No approval, purchase execution or UI was added.
+
+### Automated checks
+
+Docker Engine 29.10.1 ran a healthy isolated Compose PostgreSQL 18.4 service. Locked uv sync, e23a0c486acf downgrade to e85cd97d4239 and upgrade, metadata check, Ruff lint and format checks passed. Python 3.13.1 ran the backend locally. PostgreSQL mode passed 105 tests in 5.92 s. Default mode passed 79 with 26 conditional skips in 1.95 s. Provider traffic was simulated in pytest. Guardrails include viewer write denial, five foreign-organization reads returning 404, prompt injection, invalid arguments and unauthorized execution attempts. A forced interruption recovered with one proposal. A changed financial claim fell back to verified text.
+
+The local Gitleaks scan of Git history and staged changes reported no leaks. A separate comparison found no configured credential matches in tracked content or history. No audio or local environment file was staged. These checks cannot certify the absence of all confidential information.
+
+### Genuine Sarvam evaluation with synthetic data
+
+Development runs exposed malformed slots, invented quantity, incorrect language, SKU/supplier confusion and overly broad commercial clarification. One corrected run completed all ten cases, then a repeat completed nine when Tamil failed closed. Added a single bounded fresh extraction for invalid dated INR requests. Its recovery branch passed with mock responses. The final scored run needed no second extraction. These small, repeated prompts measure behavior on the fixtures alone.
+
+- Final ten cases matched 10/10 actions, 10/10 tool sequences and 10/10 expected outcomes including one correct missing-budget clarification. All five localized plans captured R25, INR 3,000 and 2027-01-15. All five validated as optimal at ₹2,923.75 with ₹76.25 remaining. All five explanations passed exact sentence verification. Mixed Telugu-English returned three offers, stock returned one record, shortages returned six and the ₹2,500 scenario correctly returned infeasible. The source plan remained unchanged.
+- sarvam-105b final batch, client elapsed times. Intent median 520 ms, range 354–748 ms, 5,231 prompt and 505 completion tokens. Explanation median 570 ms, range 481–698 ms, 684 prompt and 416 completion tokens. Combined 6,836 tokens for these 15 calls only. Earlier diagnostics and other services are excluded.
+- A separate voice turn on synthetic English rice audio detected ambiguity. After the first follow-up failed extraction, a literal SKU resolver was added. Repeat Saaras 725 ms, intent 394 ms and 521 tokens. The follow-up returned 40,000 g for R25 without further model use.
+- Mayura v1 translated one generic product clarification into Telugu in 664 ms. Prism classified one rice price request as comparison in 152 ms with 73 input tokens. Both returned HTTP 200. No reliable classification quality estimate from one sample. Prism adds a call without resolving procurement parameters, so it stays outside routing.
+
+| Synthetic language | Bulbul short ms | Saaras ms | Exact transcript | Bulbul proposal ms | Proposal WAV seconds |
+| --- | ---: | ---: | --- | ---: | ---: |
+| English | 534 | 277 | Yes | 1930 | 24.10 |
+| Telugu | 521 | 341 | Yes | 2649 | 28.34 |
+| Hindi | 440 | 311 | Yes | 2930 | 24.32 |
+| Tamil | 459 | 303 | Minor spelling difference | 3410 | 26.74 |
+| Kannada | 449 | 389 | Yes | 3290 | 28.10 |
+| Telugu-English | 468 | 315 | Yes | — | — |
+
+Saaras v4 detected the expected language in all six round trips. Bulbul v4-flash generated six short samples and five validated proposal WAVs in separate checks. Authenticated generation and retrieval succeeded in all five languages. Text review covered script, amounts and review caveats. No human listening panel, native-speaker fluency assessment, real accents, noisy audio or production latency evaluation. WAV files stay outside Git.
+
+Next, seek separate Phase 6 approval for human decisions bound to immutable proposal versions, freshness checks, transactional idempotent orders and concurrency and audit tests.

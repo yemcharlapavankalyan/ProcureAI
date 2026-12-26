@@ -20,7 +20,7 @@ The original evaluation below also covers future dependencies. See [progress](PR
 | OR-Tools or a simpler exact method | Integer allocation with supplier constraints. Native packages and solve latency may limit use. | Check target CPU and Python support, coefficient bounds and licensing. Compare tiny instances with exhaustive search. |
 | Next.js, TypeScript, Tailwind CSS | Review screens and localized forms. Adds a separate build toolchain. | Verify Node compatibility, production build, keyboard navigation, script rendering and mobile layouts. |
 | Sarvam AI APIs | Candidate for speech and language tasks. Introduces data transfer, cost and availability risks. | Confirm official contracts, languages, limits, pricing, retention and consent. Test approved synthetic samples only after authorization. |
-| LangGraph | Possible stateful orchestration for branching interactions. A second source of workflow state risks inconsistency. | Demonstrate a need beyond application services. Prove resume cannot replay a purchase. |
+| LangGraph | 1.3.6 locked on Python 3.13.1 for the Phase 5 bounded supervisor. PostgreSQL holds application checkpoints. | Failed proposal generation can resume with the same tool key. Purchase execution remains out of scope. |
 | Pytest, Docker, GitHub Actions | Tests and repeatable builds. Containers and hosted CI add overhead. | Prove local tests first, then verify clean builds, supported architectures and minimal CI permissions before enabling hosted runs. |
 
 Record versions, date, evidence and rationale in [decisions](DECISIONS.md) when selecting each component. Lock resolved dependencies by ecosystem. Avoid installing future-phase libraries in the initial backend.

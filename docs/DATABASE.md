@@ -57,3 +57,7 @@ Migration e85cd97d4239 adds nullable gst_inclusive, handling and minimum_order c
 - scenarios references the original plan and stores separate overrides, inputs, results and comparisons. All four tables are organization-scoped. Requests, plans and scenarios have creation timestamps.
 
 The API provides no update or delete path for these records. This is application immutability, not protection against privileged database changes. Downgrade discards Phase 4 records and the three new quote fields. Test it only on disposable databases.
+
+## Phase 5 persistence
+
+Revision e23a0c486acf follows e85cd97d4239. Conversations hold creator, response language, pending intent and active run. Agent runs hold a hashed key, request fingerprint, checkpoint, response evidence, provider metrics, status, retries, error and optional deferred WAV. Conversation messages are unique by organization, run and role. Agent tools record name, status and latency. Composite foreign keys scope links to the organization. Completion replaces the working checkpoint with step names and saves the two messages atomically. Downgrade drops these four tables and their data. Preserve required records before rollback.

@@ -34,3 +34,9 @@ Database backups now contain PDFs. Require a retention policy, approved vendor h
 ## Phase 4 proposal controls
 
 Keep request keys random and distinct from credentials. The database stores key digests and enforces organization-qualified ownership and replay uniqueness. Viewers cannot run the solver. Bounded request shapes and per-solve node and time limits reduce CPU exposure. Rate limiting across requests and request byte limits at ingress remain deployment work. The solver has no file, model or network capabilities. Proposal and simulation records include sensitive terms and prices, which inherit business access and retention requirements. Never treat stored plan validation as execution authority.
+
+## Agent boundary
+
+Keep AGENT_ENABLED off until provider use is authorized. Never put credentials in messages or recordings. A heuristic rejects common secret markers and external URLs. It cannot detect every sensitive value. Raw voice is transient. Transcripts, private history, evidence and generated audio persist in PostgreSQL. Apply retention limits, encrypted storage, deletion rules and per-tenant quotas before wider deployment. Do not log payloads, model identifiers from private settings, raw errors or reasoning. The local graph disables external tracing.
+
+Tool identifiers come from code. The model cannot set actor or organization, choose network destinations, run SQL, execute code, approve or order. Even a missed injection stays inside the authenticated allowlist. Treat displayed supplier strings and translations as untrusted text. A provider may still misunderstand the user. Review the source and current proposal before relying on it. Generated speech represents the recorded snapshot and can become stale. A crash during speech generation may require operator recovery of the outstanding claim. Never blindly replay a potentially billed call.

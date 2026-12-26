@@ -2,7 +2,9 @@
 
 ProcureAI is a planned multilingual procurement assistant for Indian small and medium-sized businesses. An owner should be able to ask what to reorder, compare supplier terms, review a plan within budget and approve specific purchases.
 
-**Phase 4 · Procurement proposals and simulation.** Compare exact landed costs, plan against stock shortages and a cash limit, and test alternative constraints. The backend produces proposals only. No frontend, approvals or orders exist.
+**Phase 5 · Multilingual procurement assistant.** Ask about stock and supplier offers, clarify requirements, generate a costed proposal or simulate a different budget. The authenticated backend stops at human review. There is no frontend, approval or order execution.
+
+The agent is opt-in. After database setup, configure AGENT_ENABLED=true and SARVAM_API_KEY in the ignored local .env only with permission to send instructions and audio to Sarvam. Restart the server. The core inventory and planning endpoints work independently. See the [agent API](docs/API_SPEC.md#phase-5-agent), [workflow](docs/AI_WORKFLOW.md) and [measured results](docs/PROGRESS.md#phase-5-verification).
 
 ## Run locally
 
@@ -102,3 +104,7 @@ An owner imports stock and sales, uploads quotes and gives instructions by text 
 Read [AGENTS.md](AGENTS.md) before making changes. The [environment template](.env.example) documents server settings. Keep private data and local configuration out of Git.
 
 The target includes a portfolio demonstration and a possible Sarvam AI Year-End Hackathon submission. Eligibility and integration details remain unverified.
+
+## Phase 5 verification
+
+Docker PostgreSQL 18.4 passed the reversible migration and all 105 automated tests with simulated providers. The final genuine Sarvam run matched 10/10 synthetic tasks, including a clarification and an infeasible scenario. An earlier repeat scored 9/10. Five languages produced the same validated ₹2,923.75 proposal and private WAV summaries. See [measurements and limitations](docs/PROGRESS.md#phase-5-verification).
