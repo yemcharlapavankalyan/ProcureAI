@@ -100,3 +100,52 @@ async def test_production_and_cors(api_client, settings):
                 )
             ).headers
         )
+
+
+@pytest.mark.anyio
+async def test_streamed_size_error(api_client, settings):
+    from procureai.safeguards import MAX_BODY
+
+    async def chunks():
+        yield b'{"text":"'
+        yield b"x" * MAX_BODY
+        yield b'"}'
+
+    async with api_client(create_app(settings)) as c:
+        r = await c.post(
+            "/api/v1/agent/conversations/1/messages",
+            content=chunks(),
+            headers={"Content-Type": "application/json"},
+        )
+        assert r.status_code == 413 and r.json()["error"]["code"] == "TOO_LARGE"
+        assert r.headers["x-request-id"] == r.json()["error"]["request_id"]
+
+
+@pytest.mark.anyio
+async def test_private_api_contract(api_client, settings):
+    app = create_app(settings)
+    public = {"/api/v1/info", "/health/live", "/health/ready"}
+    protected = 0
+    async with api_client(app) as c:
+        for path, methods in app.openapi()["paths"].items():
+            if path in public:
+                continue
+            for method, op in methods.items():
+                assert op["security"] == [{"HTTPBearer": []}], (path, method)
+                assert op["responses"]["422"]["content"]["application/json"]["schema"][
+                    "$ref"
+                ].endswith("/ErrorResponse")
+                protected += 1
+        r = await c.get(
+            "/api/v1/me",
+            headers=[
+                ("Authorization", "Bearer first"),
+                ("Authorization", "Bearer second"),
+            ],
+        )
+        assert r.status_code == 401 and r.headers["WWW-Authenticate"] == "Bearer"
+        assert (
+            r.headers["cache-control"] == "no-store"
+            and r.headers["x-content-type-options"] == "nosniff"
+        )
+    print("Protected operations", protected)

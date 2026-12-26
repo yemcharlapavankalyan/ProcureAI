@@ -171,8 +171,13 @@ def command(ctx, key, action, pk, body, fn):
         return failure(
             "Owner required for fulfillment and decisions. Editors may submit.", 403
         )
-    writer(ctx)
-    ctx.db.refresh(ctx.user, with_for_update=True)
+    try:
+        writer(ctx)
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            raise
+        life.audit(ctx, "authorization.denied", pk, operation=action)
+        return failure("Access revoked.", 403)
     if not ctx.user.active or (
         ctx.user.role != "owner"
         and not (action == "submit" and ctx.user.role == "editor")

@@ -43,3 +43,17 @@ async def test_real_postgres(
             raise RuntimeError("force rollback")
         with sessions.begin() as session:
             assert session.scalar(text("SELECT count(*) FROM probe")) == 0
+
+
+@pytest.mark.skipif(
+    os.getenv("RUN_POSTGRES_TESTS") != "1", reason="isolated PostgreSQL"
+)
+@pytest.mark.anyio
+async def test_outdated_schema(api_client, monkeypatch):
+    app = create_app(load_settings())
+    async with api_client(app) as client:
+        monkeypatch.setattr(
+            "procureai.database.required_revisions", lambda: {"synthetic_future_head"}
+        )
+        assert (await client.get("/health/ready")).status_code == 503
+        assert (await client.get("/health/live")).status_code == 200

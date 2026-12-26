@@ -1,5 +1,8 @@
 import json
+from functools import cache
+from pathlib import Path
 
+from alembic.script import ScriptDirectory
 from sqlalchemy import URL, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
@@ -24,6 +27,17 @@ def database_url(settings: Settings) -> URL:
     )
 
 
+@cache
+def required_revisions():
+    # Resolve from the packaged migration tree so new revisions cannot silently
+    # leave a hard-coded readiness version behind.
+    return frozenset(
+        ScriptDirectory(
+            str(Path(__file__).resolve().parents[1] / "migrations")
+        ).get_heads()
+    )
+
+
 class Database:
     def __init__(self, settings: Settings):
         self.engine = create_engine(
@@ -41,6 +55,9 @@ class Database:
     def ready(self) -> bool:
         try:
             with self.sessions.begin() as session:
-                return session.scalar(text("SELECT 1")) == 1
+                applied = set(
+                    session.scalars(text("SELECT version_num FROM alembic_version"))
+                )
+                return bool(applied) and applied == required_revisions()
         except (SQLAlchemyError, OSError):
             return False

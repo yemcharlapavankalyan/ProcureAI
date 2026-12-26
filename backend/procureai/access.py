@@ -88,8 +88,12 @@ def authenticated(
         HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
     ],
 ):
-    if not credentials:
-        raise HTTPException(401)
+    if (
+        not credentials
+        or len(request.headers.getlist("authorization")) != 1
+        or len(credentials.credentials) > 256
+    ):
+        raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
     db = request.app.state.db
     if not db:
         raise HTTPException(503)
@@ -100,7 +104,7 @@ def authenticated(
             )
         )
         if not user:
-            raise HTTPException(401)
+            raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
         yield Context(session, user)
 
 
@@ -114,6 +118,15 @@ def writer(ctx: Read):
     ctx.db.scalar(
         select(Organization.id).where(Organization.id == ctx.org).with_for_update()
     )
+    # Revocation can commit while this transaction is waiting for the organization lock.
+    org = ctx.org
+    ctx.db.refresh(ctx.user, with_for_update=True)
+    if (
+        not ctx.user.active
+        or ctx.org != org
+        or ctx.user.role not in {"owner", "editor"}
+    ):
+        raise HTTPException(403)
     return ctx
 
 

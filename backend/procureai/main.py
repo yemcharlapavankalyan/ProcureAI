@@ -9,15 +9,26 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
-from . import access, agent, documents, inventory, orders, proposals, supply
+from . import (
+    access,
+    agent,
+    documents,
+    inventory,
+    orders,
+    proposals,
+    reconciliation,
+    supply,
+)
 from .config import Settings, load_settings
 from .database import Database
 from .document_ai import DocumentAI
 from .language import Providers
 from .observability import configure_logging, event, new_request_id, request_id
 from .routes import ErrorDetail, ErrorResponse, health, v1
+from .safeguards import BodyLimit
 
 ERRORS = {
+    400: ("BAD_REQUEST", "Malformed request"),
     429: ("TURN_LIMIT", "Conversation limit reached"),
     502: ("SPEECH_FAILED", "Speech unavailable"),
     401: ("UNAUTHORIZED", "Bearer credential required"),
@@ -63,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     public_docs = settings.app_env != "production"
     app = FastAPI(
         title="ProcureAI",
+        responses={"default": {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
         version="0.1.0",
         lifespan=lifespan,
         openapi_url="/openapi.json" if public_docs else None,
@@ -76,6 +88,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(proposals.router)
     app.include_router(agent.router)
     app.include_router(orders.router)
+    app.include_router(reconciliation.router)
     app.include_router(documents.router)
 
     @app.exception_handler(IntegrityError)
@@ -86,6 +99,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def unavailable(request, exc):
         return error(503)
 
+    @app.exception_handler(agent.AgentUnavailable)
+    async def assistant_unavailable(request, exc):
+        body = ErrorResponse(
+            error=ErrorDetail(
+                code="AGENT_UNAVAILABLE",
+                message="Assistant unavailable. Use inventory or planning directly.",
+                request_id=request_id.get(),
+            )
+        )
+        return JSONResponse(body.model_dump(), status_code=503)
+
     @app.exception_handler(HTTPException)
     async def http_error(request, exc):
         return error(exc.status_code, exc.headers)
@@ -93,6 +117,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
         return error(422)
+
+    app.add_middleware(BodyLimit)
 
     @app.middleware("http")
     async def correlate(request: Request, call_next):
@@ -103,6 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 response = await call_next(request)
             except Exception:  # noqa: BLE001 - sanitize unexpected failures at the API boundary
                 response = error(500)
+            response.headers["X-Content-Type-Options"] = "nosniff"
             response.headers["Cache-Control"] = "no-store"
             response.headers["X-Request-ID"] = request_id.get()
             event(

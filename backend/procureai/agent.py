@@ -58,10 +58,15 @@ def private(ctx, model, pk, lock=False):
     return row
 
 
+class AgentUnavailable(HTTPException):
+    def __init__(self):
+        super().__init__(503)
+
+
 def providers(request):
     factory = request.app.state.agent_factory
     if not factory:
-        raise HTTPException(503)
+        raise AgentUnavailable()
     return factory()
 
 
