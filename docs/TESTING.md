@@ -73,3 +73,21 @@ uv run --locked python scripts/verify_backend.py
 The script creates a random Compose project with a loopback port and generated database password. It selects test mode, disables live provider flags and uses an offline placeholder key. It checks migration rollback, failed readiness on an older schema, upgrade, schema drift, PostgreSQL tests, a custom-format dump and transactional restore into a second database. It compares ordered public table rows and sequence values, then runs readiness, rollback and acceptance tests on the restored copy. The dump stays in the temporary container. The finally block removes that project and volume. Never point individual write tests at production.
 
 To remeasure the four-tenant sample on a separately migrated disposable database, run `RUN_POSTGRES_TESTS=1 uv run --locked pytest -q -s tests/test_integration.py::test_isolated_burst`. Four rounds each issue eight concurrent pairs. Time per pair covers a conversation creation or retry followed by a profile read through HTTPX ASGI transport. Percentiles use nearest rank. Cross-tenant probes are separate. Default tests use synthetic model responses. The opt-in live Phase 6 procedure requires separate authorization.
+
+## Backend readiness checks
+
+Run these in backend with Python 3.13, uv and Docker Compose available. Use only synthetic data.
+
+```sh
+uv sync --locked
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+RUN_POSTGRES_TESTS=0 uv run --locked pytest -q
+uv run --locked python scripts/verify_backend.py
+uv run --locked python scripts/judges.py --verify
+uv audit --locked
+```
+
+The [workflow](../.github/workflows/backend.yml) runs for pull requests, main pushes and manual dispatch with read-only contents access. It scans reachable patches with Gitleaks, installs locked packages, exercises the disposable database, verifies the built runtime through loopback and checks locked dependency advisories. Advisory retrieval needs network access. No live Sarvam credential or deploy step is present. Hosted results require publishing that workflow. Review pinned actions and base image digests regularly.
+
+[test_readiness.py](../backend/tests/test_readiness.py) covers credential expiry, rotation, revocation and recovery, shared counters across app instances, provider retries and metadata, disabled calls, upload and extraction caps, and restricted judge access. [The operation inventory regression](../backend/tests/test_contract_inventory.py) checks method and path parity with the combined FastAPI schema. Response semantics still require review when handlers change. See [benchmark reproduction](PERFORMANCE.md#reproduce) for the separate timing workload.

@@ -77,3 +77,11 @@ Migration 3dfd6f754045 follows e23a0c486acf. Reviews bind one organization and p
 No migration was needed. Reconcile physical, reserved and external incoming balances against summed movement deltas. Independently derive outstanding product quantities from frozen order lines less receipts, excluding cancellations. Sum packs on all non-cancelled orders, including received orders, for quote allocation. Check order line quantities and final receipt states against the bill. Review discrepancies against the source records before correcting inventory. Consistent ledgers cannot establish warehouse counts or detect an external feed double-counted at source.
 
 The isolated dump and restore test compares ordered public table contents and sequence values before exercising the restored database. Keep the migration directory available to the runtime. An unreachable, uninitialized or out-of-date database fails readiness.
+
+## Backend readiness migration
+
+Revision `c78d8f7fcaf8` follows `3dfd6f754045`. It adds timezone-aware users.expires_at and users.last_seen, and organizations.demo_until for temporary sessions. Existing members start with a seven-day absolute lifetime from migration. Database time initializes activity. Keep application and database clocks synchronized. Downgrade loses these fields and resource accounting.
+
+Shared usage_buckets has a compound primary key of scope, kind and fixed epoch window. Scope is a hashed peer address, an organization or the shared provider budget. Atomic upserts enforce caps. A separate small connection pool prevents a business rollback from erasing reservations. Daily and minute rows become eligible for opportunistic cleanup after 31 days and 120 seconds respectively. Inactive databases need separate retention management.
+
+An organization-scoped transaction advisory lock serializes admission even across minute changes. request_leases counts active protected requests in all workers. Normally released on completion, abandoned leases expire after 900 seconds. Keep ingress request deadlines shorter than that lease. The controls depend on every replica using the same database and policy. No customer content is recorded in these counters.

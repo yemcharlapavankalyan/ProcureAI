@@ -92,3 +92,9 @@ Writer serialization covers all organization mutations, including generation and
 The existing FastAPI monolith now counts request bytes while streaming to the request parser. Correlation and error middleware wrap the limit so rejected requests keep their request IDs. All shared business writers refresh the locked user after acquiring the organization lock. The readiness check compares applied Alembic revisions with the migration tree bundled with the backend. Restart after changing that tree.
 
 Reconciliation reads the organization's movement and order ledgers while holding the same lock as business writers. The independent projection helps detect drift from imports, interrupted maintenance or incorrect counters. It neither repairs data nor calls a provider. A full scan under this lock favors a consistent report at the cost of write contention. Schedule it off peak for larger tenants.
+
+## Readiness and runtime boundaries
+
+The modular monolith keeps business state and shared admission in PostgreSQL. Authentication precedes organization admission. Provider reservations commit on a separate short connection before each network attempt. See [schema and lease behavior](DATABASE.md#backend-readiness-migration). The policy has no Redis or background worker dependency. Extra database round trips and fixed windows are deliberate trade-offs.
+
+[Runtime Compose](../compose.runtime.yaml) uses one release migration and a non-root API. The [judge overlay](../compose.judges.yaml) supplies its own ephemeral database, removes live credentials, disables adapters and reuses the same deterministic planning and human decision paths. Development and persistent runtime services never serve judge-only routes. See [deployment choices](DEPLOYMENT.md).

@@ -72,3 +72,11 @@ Keep [technology evaluation](TECH_STACK.md) and [roadmap](ROADMAP.md) aligned wi
 - D41 · Recheck active role and membership after the organization write lock. An initial token lookup can predate a concurrent revocation.
 - D42 · Provide read-only reconciliation for owners. Count all differences, return up to 100 and leave corrective writes to a separately reviewed process.
 - D43 · Isolate the repeatable evaluation in a temporary Compose project. Keep synthetic provider fixtures and opt-in live runs separate. No new runtime dependency, schema change or hosted service is required.
+
+## Independent backend readiness
+
+- D44 · Bound the existing bearer lifetime and allow rotation, revocation and trusted offline recovery. A single credential per member keeps compatibility but cannot isolate devices or provide MFA. [Managed identity](DEPLOYMENT.md#identity-and-growth-path) remains open.
+- D45 · Store atomic counters and expiring admission leases in the same PostgreSQL cluster. Independent reservations survive workflow rollbacks. Account for the additional connection budget and avoid equating attempts with cost.
+- D46 · Give each judge a synthetic organization inside a disposable database. Restrict writes and prompts, omit provider credentials and retire the whole project on reset. This validates purchasing and multilingual examples only.
+- D47 · Keep the [bounded optimizer](PERFORMANCE.md) and distinguish feasible from proven optimal results. Larger search cases justify further comparison after approval.
+- D48 · Separate verification from deployment. A locked backend image and repeatable offline workflow can be reviewed without provisioning a host. Paid services, identity choice and public ingress require separate approval.

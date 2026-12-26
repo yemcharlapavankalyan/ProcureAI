@@ -23,7 +23,7 @@ Before release, select identity and session controls, address CSRF for cookie-ba
 
 ## Phase 3 local identity
 
-A trusted operator creates an organization and its owner offline. Store the one-time, randomly generated 256-bit bearer token in a password manager. Only its SHA-256 digest is persisted. Owner-issued editor and viewer tokens can be revoked. Never pass tokens in URLs. Use loopback locally and TLS before any remote use. Tokens do not expire automatically. Owner recovery, rotation, rate limits and managed identity remain deployment prerequisites. Authentication determines organization on every request. Ownership cannot be supplied in resource bodies. Application transactions finish before responses are sent.
+A trusted operator creates an organization and its owner offline. Store the one-time, randomly generated 256-bit bearer token in a password manager. Only its SHA-256 digest is persisted. Owner-issued editor and viewer tokens can be revoked. Never pass tokens in URLs. Use loopback locally and TLS before any remote use. Tokens have absolute and idle expiry. Self-service rotation and revocation affect every device. Trusted operators can restore an owner's access offline. See [credentials](OPERATIONS.md#credentials). Managed identity awaits approval. Authentication determines organization on every request. Ownership cannot be supplied in resource bodies. Application transactions finish before responses are sent.
 
 ## Phase 3 document limits
 
@@ -33,11 +33,11 @@ Database backups now contain PDFs. Require a retention policy, approved vendor h
 
 ## Phase 4 proposal controls
 
-Keep request keys random and distinct from credentials. The database stores key digests and enforces organization-qualified ownership and replay uniqueness. Viewers cannot run the solver. Bounded request shapes and per-solve node and time limits reduce CPU exposure. Rate limiting across requests and request byte limits at ingress remain deployment work. The solver has no file, model or network capabilities. Proposal and simulation records include sensitive terms and prices, which inherit business access and retention requirements. Never treat stored plan validation as execution authority.
+Keep request keys random and distinct from credentials. The database stores key digests and enforces organization-qualified ownership and replay uniqueness. Viewers cannot run the solver. Bounded request shapes and per-solve node and time limits reduce CPU exposure. Shared limits and application body bounds apply. Configure an independent ingress policy before hosting. The solver has no file, model or network capabilities. Proposal and simulation records include sensitive terms and prices, which inherit business access and retention requirements. Never treat stored plan validation as execution authority.
 
 ## Agent boundary
 
-Keep AGENT_ENABLED off until provider use is authorized. Never put credentials in messages or recordings. A heuristic rejects common secret markers and external URLs. It cannot detect every sensitive value. Raw voice is transient. Transcripts, private history, evidence and generated audio persist in PostgreSQL. Apply retention limits, encrypted storage, deletion rules and per-tenant quotas before wider deployment. Do not log payloads, model identifiers from private settings, raw errors or reasoning. The local graph disables external tracing.
+Keep AGENT_ENABLED off until provider use is authorized. Never put credentials in messages or recordings. A heuristic rejects common secret markers and external URLs. It cannot detect every sensitive value. Raw voice is transient. Transcripts, private history, evidence and generated audio persist in PostgreSQL. Apply retention limits, encrypted storage, deletion rules and environment-specific quota tuning before wider deployment. Do not log payloads, model identifiers from private settings, raw errors or reasoning. The local graph disables external tracing.
 
 Tool identifiers come from code. The model cannot set actor or organization, choose network destinations, run SQL, execute code, approve or order. Even a missed injection stays inside the authenticated allowlist. Treat displayed supplier strings and translations as untrusted text. A provider may still misunderstand the user. Review the source and current proposal before relying on it. Generated speech represents the recorded snapshot and can become stale. A crash during speech generation may require operator recovery of the outstanding claim. Never blindly replay a potentially billed call.
 
@@ -51,11 +51,18 @@ Plan digests detect mismatched versions, selections and totals. They are not sig
 
 | Exposure | Control and evidence | Remaining boundary |
 | --- | --- | --- |
-| Revocation during a write | Reload actor and role under lock after waiting. A regression test revokes between authentication and the shared writer check. | Existing read requests can finish. Static tokens still need managed expiry, recovery and rotation. |
-| Ambiguous credentials or oversized bodies | Reject duplicate authorization headers and excessive token length. Count streamed bytes before JSON decoding. Test a chunked over-limit request. | Deployment still needs ingress limits, timeouts and per-tenant quotas. |
+| Revocation during a write | Reload actor and role under lock after waiting. A regression test revokes between authentication and the shared writer check. | Existing read requests can finish. Managed identity and device-specific sessions remain open. |
+| Ambiguous credentials or oversized bodies | Reject duplicate authorization headers and excessive token length. Count streamed bytes before JSON decoding. Test a chunked over-limit request. | Public deployment still needs upstream limits and timeouts. |
 | Cross-tenant reuse | Four synthetic tenants use the same conversation key concurrently. Same-tenant retries converge and foreign reads return 404. | This small in-process test does not establish production throughput. |
 | Divergent stock or supplier counters | Owner-only reconciliation reports differences against ledgers. Tests introduce five discrepancies. | No repair authority, warehouse verification or upstream reconciliation. |
 | Changed model amounts and outages | Test altered explanations in five languages, a timeout and disabled-provider manual planning. | Provider behavior, speech quality and translation accuracy require separate live evaluation. |
 | Recovery with older schema | Readiness rejects older revisions. Restore synthetic data into an independent database and verify contents. | Production backup encryption, retention, offsite copies and recovery objectives remain open. |
 
 Responses use no-store and nosniff. Gitleaks and local credential comparisons cover tracked content and reachable history. They do not establish the absence of all confidential data.
+
+## Backend readiness review
+
+- The API requires one opaque bearer token and stores its digest. Rotation and revocation lock the member. Organization writers, agent tools and publication of a solved plan recheck access. Expiry and disablement stop new authenticated requests. In-flight reads and provider operations may finish. Recovery is offline and audited. Require independent proof of identity and control of the host. A leaked bearer remains usable until revoked or expired.
+- [Shared quotas](OPERATIONS.md#capacity-provider-use-and-outages) persist across workers. An independent database transaction charges provider attempts even when workflow writes roll back. Missing metadata, interrupted requests and traffic outside the API limit what these counters establish. Fixed windows permit bursts. Hashed peer addresses still require restricted access. Limit abusive traffic and enforce trustworthy client attribution at the edge.
+- The synthetic judge service uses an isolated PostgreSQL project, expiring organizations, a restricted command list and offline preset prompts. It rejects ordinary organization credentials. No shared owner token or third-party service is required. Treat the launcher host, local Docker access, temporary files and handoff as privileged. Eligibility for an internet-facing deployment still depends on the [hosted judge safeguards](DEPLOYMENT.md#conditions-for-hosted-judging).
+- Review [identity options](DEPLOYMENT.md#identity-and-growth-path), retention, least privilege, ingress, backup protection and incident notification before processing real records. Security scanning reduces risk and cannot certify confidentiality.

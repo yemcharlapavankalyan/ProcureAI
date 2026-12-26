@@ -1,11 +1,13 @@
 # HTTP API
 
+Use the [frontend integration guide](FRONTEND_INTEGRATION.md) for the complete current inventory, role matrix, response fields, list behavior and retry rules. The following sections retain examples by milestone.
+
 ## Implemented Phase 2 routes
 
 | GET path | Result |
 | --- | --- |
 | /health/live | 200 with status live, no dependencies |
-| /health/ready | 200 with status ready after SELECT 1, otherwise 503 DATABASE_UNAVAILABLE |
+| /health/ready | 200 with status ready after verifying the applied migration heads, otherwise 503 DATABASE_UNAVAILABLE |
 | /api/v1/info | 200 with name ProcureAI and api_version v1 |
 
 Application responses include a server-generated X-Request-ID. HTTP errors use an error object with code, message and request_id. No raw validation values or database details are returned. Development and test expose /docs and /openapi.json. Production disables both. No public AI route exists.
@@ -186,3 +188,9 @@ GET /api/v1/reconciliation requires an authenticated owner. It returns 403 to ot
 Differences include counter, record_id, expected and recorded. Product IDs identify on_hand, reserved, incoming and committed_units. Quote line IDs identify allocated_packs. Order IDs identify order_units and received_units. The response includes the first 100 differences and the full count. The report checks internal consistency only.
 
 Send one Authorization bearer header with a credential of at most 256 characters. A 401 includes a Bearer challenge. A disabled agent returns 503 with AGENT_UNAVAILABLE. Call core endpoints directly during provider outages. GET /health/ready requires the current migration head. GET /health/live remains independent of persistence. Request readers enforce 256,000 bytes by default, 1,000,000 for CSV, 3,000,000 for WAV and 5,000,000 for PDF. Oversize bodies return 413. API errors carry a server-generated request ID. OpenAPI uses the error envelope for validation and default errors.
+
+## Session, reporting and rehearsal additions
+
+All paths below use `/api/v1`. GET `session` returns absolute expiry, idle policy and demo flag. POST `session/rotate` replaces the calling member's credential once. POST `session/revoke` deactivates it. GET `usage` is owner-only and returns current UTC-day counts, window boundaries and organization limits. These requests need authorization and no body or replay key. Limits can return 429 RATE_LIMITED with Retry-After seconds. Emergency provider shutdown can return 503 PROVIDER_DISABLED.
+
+Only the isolated judge app includes GET `demo/guide` and GET `demo/samples/{sample}`. See [permitted judge operations](OPERATIONS.md#synthetic-judge-sessions-and-reset).

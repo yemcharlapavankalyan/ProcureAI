@@ -1,6 +1,6 @@
 # Project progress
 
-**Current milestone** — Phase 7 complete locally. Phase 8 awaits approval.
+**Current milestone** — Phase 7 published. [Backend readiness](#backend-readiness-verification) verified locally. Frontend and external deployment await separate approval.
 
 ## Phase 1 baseline
 
@@ -128,7 +128,7 @@ Final security checks found zero configured credential matches in history and 83
 
 ## Phase 7 verification
 
-After a confidentiality scan of 83 tracked files and Git history, published the four approved Phase 6 commits through 3e39b3e. Fresh fetch showed zero divergence across 20 commits. Anonymous Git returned the same main hash. Phase 7 stays local.
+After a confidentiality scan of 83 tracked files and Git history, published the four approved Phase 6 commits through 3e39b3e. Fresh fetch showed zero divergence across 20 commits. Anonymous Git returned the same main hash. Phase 7 was initially held locally for review.
 
 - Locked offline dependency sync, Ruff lint and format checks passed on 60 Python files. Default suite passed 89 with 54 database skips in 2.34 s. The isolated Docker PostgreSQL 18.4 run passed 143 in 12.20 s. Revision rollback failed readiness as expected. Upgrade and Alembic metadata check passed.
 - A fresh transactional restore matched all public table rows and sequence values. The restored database passed schema comparison and four follow-up checks in 1.48 s. This is a local synthetic drill.
@@ -138,3 +138,19 @@ After a confidentiality scan of 83 tracked files and Git history, published the 
 - Phase 8 requires explicit approval of the proposed UI/UX direction before frontend implementation. No UI work has begun.
 
 Final checks covered 87 tracked files and reachable Git history. No configured credential matches or Gitleaks findings. Local Markdown links passed.
+
+## Backend readiness verification
+
+**Publication.** Reviewed 87 tracked files and reachable history before pushing only Phase 7 commits f351203, 94ec61d and 9cdeb09. A fresh fetch matched all 23 commits with zero divergence. A second anonymous Git lookup returned [9cdeb0923f9e439ec328661d60610f586cd31cc6](https://github.com/yemcharlapavankalyan/ProcureAI/commit/9cdeb0923f9e439ec328661d60610f586cd31cc6). The later readiness commits remain local on top of this history.
+
+**Implementation.** Added time-limited credentials, audited owner recovery, atomic PostgreSQL quotas, attempt accounting, emergency switches and isolated synthetic judge organizations. The second pass serialized quota admission across minute boundaries and handled exhausted pools as unavailable. Added the [integration contract](FRONTEND_INTEGRATION.md), [runtime procedures](OPERATIONS.md), [hosting evaluation](DEPLOYMENT.md), [workflow](../.github/workflows/backend.yml) and [reproducible performance report](PERFORMANCE.md). Kept the dependency lock, solver, human authorization and internal-only purchase behavior.
+
+**Evidence from local runs**
+
+- Clean local clone with no .env or live key, locked offline install, Ruff lint and format passed on 67 Python files. Default tests passed 90 with 63 PostgreSQL-dependent skips. With isolated Docker PostgreSQL 18.4, all 153 tests passed in 23.89 seconds. Migration downgrade rejected readiness as expected. Re-upgrade to c78d8f7fcaf8, metadata checks and transactional restore passed. Public table data and sequence values matched. Four additional restored-database checks passed in 1.11 seconds.
+- A route inventory test matched all 66 operations including two demo-only routes. Regression tests exercised session expiry, owner recovery, refusal after revocation, multi-instance limits, retry accounting, synthetic provider metadata, upload and extraction limits, demo isolation, five preset planning languages and human execution. No live provider traffic was needed or initiated.
+- Local Docker build and loopback rehearsal verified two separate judge organizations, hidden production docs, blocked rotation and offline Telugu planning at 292,375 paise. During preparation Docker copy could not reliably read a tmpfs credential, and an internal-only network blocked the loopback endpoint. Private file capture and a second API network resolved these. A distinct runtime rehearsal verified UID 10001, a read-only root, readiness, missing judge routes, persistence across container recreation and loss of access for the replaced owner token. Disposable test projects and volumes were removed.
+- All 280 benchmark requests returned expected responses. Single proposal median/p95 measured 27.11/31.38 ms. Four concurrent versions measured 66.04/92.27 ms. All 35 search results passed independent validation. All ten 16-product, 32-offer cases reached the time limit with feasible solutions and no optimality proof. Local measurements do not establish hosted capacity.
+- actionlint 1.7.7 passed. Image indexes included Linux amd64 for the runner. Locked uv advisory audit reported no known vulnerabilities or adverse package status. Local credential matching, private-reference review and Gitleaks found no exposed secrets or confidential beta material. Manual review and automated checks cannot guarantee absence. GitHub-hosted CI, container OS vulnerability assessment and external deployment remain unverified.
+
+**Stop for review.** No frontend, hosted identity, external judge access, provider purchase, domain, deployment or hackathon submission. Approval remains necessary for publishing these local changes, external access and costs, a production identity and data policy, optimizer changes or frontend work.

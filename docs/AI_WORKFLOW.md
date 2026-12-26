@@ -67,3 +67,9 @@ There are no submission, approval, rejection, issuance, cancellation or receipt 
 ## Phase 7 degraded operation
 
 If the agent is disabled, use the inventory, comparison and planning APIs directly. If a provider times out, inspect run status and use the existing replay contract. Failed turns release their active conversation claim. Localized template fallback preserves reviewed amounts if the explanation changes a number. Five synthetic locale cases exercise this boundary using a provider double. Reconciliation is an owner API and is absent from the agent registry.
+
+## Usage and offline demonstration
+
+API adapters reserve an attempt before network I/O, including retries and document polling. Daily limits, duration reservations, available token metadata and emergency switches are described in [operations](OPERATIONS.md#capacity-provider-use-and-outages). A quota refusal can surface through a run failure as well as an HTTP error. Always inspect persisted state before retrying. Never interpret a recorded attempt as proof of a billed charge.
+
+The judge adapter recognizes eight synthetic instructions from the guide, including five localized planning requests. It deliberately selects verified local explanations. It makes no model request and its empty metrics cannot support an AI quality claim. The same authorization, planning validation and human purchase boundaries apply.

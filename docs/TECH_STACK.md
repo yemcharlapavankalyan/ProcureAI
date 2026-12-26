@@ -24,3 +24,7 @@ The original evaluation below also covers future dependencies. See [progress](PR
 | Pytest, Docker, GitHub Actions | Tests and repeatable builds. Containers and hosted CI add overhead. | Prove local tests first, then verify clean builds, supported architectures and minimal CI permissions before enabling hosted runs. |
 
 Record versions, date, evidence and rationale in [decisions](DECISIONS.md) when selecting each component. Lock resolved dependencies by ecosystem. Avoid installing future-phase libraries in the initial backend.
+
+## Backend readiness tools
+
+No runtime package or lockfile change was required. PostgreSQL 18.4 supports the shared counters and transaction-scoped admission lock. The backend image uses a Python 3.13 slim build with pinned digest and uv 0.13.0, without development dependencies in the runtime environment. Development and verification require Docker Compose v2 with support for the judge overlay's !override tag. [CI configuration](../.github/workflows/backend.yml) is local until separately published.

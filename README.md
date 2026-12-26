@@ -2,6 +2,12 @@
 
 ProcureAI is a multilingual procurement backend for Indian small and medium-sized businesses. An owner can ask what to reorder, compare supplier terms, review a plan within budget and authorize internal orders.
 
+**Backend readiness · local verification complete.** Phase 7 is published. The subsequent backend changes add expiring credentials, cross-instance resource controls, owner usage reports and a provider-free judge rehearsal. The frontend and external hosting remain deferred. See the [66-operation integration guide](docs/FRONTEND_INTEGRATION.md), [operations](docs/OPERATIONS.md), [deployment options](docs/DEPLOYMENT.md) and [performance measurements](docs/PERFORMANCE.md).
+
+With Docker running, from `backend/` run `uv run --locked python scripts/judges.py --verify` for two disposable synthetic sessions. Omit `--verify` for a supervised local demo. This uses separate temporary data and fixed multilingual prompts. Keep development credentials private. For a persistent local runtime see [startup](docs/OPERATIONS.md#start-and-check).
+
+Local verification passed 153 PostgreSQL tests plus four checks on a restored database, Ruff lint and formatting, workflow syntax, dependency advisory and secret scans. The hosted workflow awaits publication. See the [verification record](docs/PROGRESS.md#backend-readiness-verification).
+
 **Phase 7 · Backend integration, security and evaluation.** Owners can [reconcile inventory and supplier counters](docs/API_SPEC.md#phase-7-operations). For a reproducible [synthetic backend check](docs/TESTING.md#phase-7-backend-check), run `cd backend` followed by `uv run --locked python scripts/verify_backend.py` with Docker running. This creates and removes an isolated Compose project. See the [verification record](docs/PROGRESS.md#phase-7-verification).
 
 **Phase 6 · Human approval and internal purchase orders.** Editors and owners can submit validated proposals. Only owners can approve, reject, issue, cancel and receive orders. The assistant can explain status. No supplier dispatch, payments or frontend are included.
@@ -37,7 +43,7 @@ uv run --locked alembic current
 uv run --locked alembic check
 ```
 
-Apply all migrations through e85cd97d4239 before using business routes. After adding mapped models, import them in migrations/env.py, run `uv run --locked alembic revision --autogenerate -m "describe change"` and review both directions. Test `uv run --locked alembic downgrade -1` only after applying a reversible revision on a disposable database. From the root, `docker compose down` retains the database volume. Changing the password in .env does not rotate an initialized database.
+Apply all migrations through c78d8f7fcaf8 before using business routes. After adding mapped models, import them in migrations/env.py, run `uv run --locked alembic revision --autogenerate -m "describe change"` and review both directions. Test `uv run --locked alembic downgrade -1` only after applying a reversible revision on a disposable database. From the root, `docker compose down` retains the database volume. Changing the password in .env does not rotate an initialized database.
 
 ## Verify from backend/
 
@@ -64,7 +70,7 @@ uv run --locked python -m procureai.demo
 uv run --locked python -m procureai.access "Example Business" owner
 ```
 
-Use a new organization name for each bootstrap. The demo uses a fixed name, so seed it once. Each command writes a random owner credential to a new mode 0600 file under the ignored secrets/ directory. Import it into your password manager. In local Swagger UI use Authorize and enter the token privately. Never commit credentials or paste them into requests as query parameters.
+Use a new organization name for each bootstrap. The demo uses a fixed name, so seed it once. Each command writes a random owner credential to a new mode 0600 file under the ignored secrets/ directory. Import it into your password manager. The default absolute lifetime is seven days and the idle limit is 12 hours. See [rotation, revocation and recovery](docs/OPERATIONS.md#credentials). In local Swagger UI use Authorize and enter the token privately. Never commit credentials or paste them into requests as query parameters.
 
 1. Read /api/v1/me and /api/v1/inventory. Find R25 in the [synthetic catalog](backend/tests/fixtures/synthetic/inventory.csv).
 2. Inspect /api/v1/shortages. With the default window on seed day the rice shortage is 30,000 g.

@@ -5,6 +5,7 @@
 .envrc
 *.pem
 *.key
+*.token
 *.p12
 *.pfx
 secrets/
